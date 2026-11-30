@@ -14,7 +14,7 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: outline-minio-data
+  name: outline-data
   namespace: outline
 spec:
   accessModes:

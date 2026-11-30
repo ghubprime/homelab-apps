@@ -21,6 +21,32 @@ spec:
       securityContext:
         seccompProfile:
           type: RuntimeDefault
+      # Headroom for the postgres preStop fast shutdown (-t 50) plus app drain.
+      terminationGracePeriodSeconds: 60
+      # A fresh RBD volume's root is root:root 0755, and Outline runs as nodejs (1001).
+      # Chown only the mount root, not recursively, and deliberately NOT via pod-level
+      # fsGroup: that would also relabel the postgres volume and break PGDATA's required
+      # 0700 mode.
+      initContainers:
+        - name: outline-data-perms
+          image: busybox:1.36.1
+          command: ["sh", "-c", "chown 1001:1001 /data && chmod 0750 /data"]
+          securityContext:
+            runAsUser: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+              add: ["CHOWN", "FOWNER"]
+          volumeMounts:
+            - name: outline-data
+              mountPath: /data
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+            limits:
+              memory: 32Mi
       containers:
         - name: outline
           image: outlinewiki/outline:1.7.1
@@ -48,28 +74,14 @@ spec:
               value: "redis://127.0.0.1:6379"
             - name: PGSSLMODE
               value: "disable"
+            # Local file storage on a PVC. Replaced the MinIO sidecar on 2026-11-29: the
+            # minio/minio image was withdrawn from Docker Hub (repo archived upstream) and was
+            # only running from one node's image cache. The bucket had never been created --
+            # 0 attachments existed -- so nothing was migrated.
             - name: FILE_STORAGE
-              value: "s3"
-            - name: AWS_ACCESS_KEY_ID
-              valueFrom:
-                secretKeyRef:
-                  name: outline-secret
-                  key: MINIO_ROOT_USER
-            - name: AWS_SECRET_ACCESS_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: outline-secret
-                  key: MINIO_ROOT_PASSWORD
-            - name: AWS_REGION
-              value: "us-east-1"
-            - name: AWS_S3_UPLOAD_BUCKET_NAME
-              value: "outline-data"
-            - name: AWS_S3_UPLOAD_BUCKET_URL
-              value: "http://127.0.0.1:9000"
-            - name: AWS_S3_FORCE_PATH_STYLE
-              value: "true"
-            - name: AWS_S3_ACL
-              value: "private"
+              value: "local"
+            - name: FILE_STORAGE_LOCAL_ROOT_DIR
+              value: "/var/lib/outline/data"
             - name: SECRET_KEY
               valueFrom:
                 secretKeyRef:
@@ -105,6 +117,9 @@ spec:
               value: "preferred_username"
             - name: OIDC_SCOPES
               value: "openid profile email"
+          volumeMounts:
+            - name: outline-data
+              mountPath: /var/lib/outline/data
           resources:
             requests:
               cpu: 50m
@@ -134,6 +149,15 @@ spec:
           volumeMounts:
             - name: postgres-data
               mountPath: /var/lib/postgresql/data
+          # SIGTERM is a *smart* shutdown in Postgres: it waits for every client to disconnect,
+          # and the app container in this pod can hold connections past the grace period, which
+          # ends in SIGKILL and crash recovery (seen on paperless 2026-11-29). preStop forces a
+          # fast shutdown -- clients are disconnected, a checkpoint is written, and the server
+          # exits cleanly -- before kubelet sends SIGTERM to anything.
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "gosu postgres pg_ctl stop -D \"$PGDATA\" -m fast -w -t 50"]
           resources:
             requests:
               cpu: 10m
@@ -157,41 +181,10 @@ spec:
               cpu: 200m
               memory: 256Mi
 
-        - name: minio
-          image: minio/minio:RELEASE.2025-09-07T16-13-09Z
-          imagePullPolicy: IfNotPresent
-          args: ["server", "/data"]
-          ports:
-            - containerPort: 9000
-              name: s3
-          env:
-            - name: MINIO_ROOT_USER
-              valueFrom:
-                secretKeyRef:
-                  name: outline-secret
-                  key: MINIO_ROOT_USER
-            - name: MINIO_ROOT_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: outline-secret
-                  key: MINIO_ROOT_PASSWORD
-          volumeMounts:
-            - name: minio-data
-              mountPath: /data
-          resources:
-            requests:
-              cpu: 10m
-              memory: 128Mi
-            limits:
-              cpu: 500m
-              memory: 512Mi
-
-
-
       volumes:
         - name: postgres-data
           persistentVolumeClaim:
             claimName: outline-postgres-data
-        - name: minio-data
+        - name: outline-data
           persistentVolumeClaim:
-            claimName: outline-minio-data
+            claimName: outline-data
