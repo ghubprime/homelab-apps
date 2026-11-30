@@ -23,7 +23,7 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: outline-minio-data
+  name: outline-data
   namespace: outline
 spec:
   accessModes:
@@ -87,27 +87,9 @@ spec:
         - name: PGSSLMODE
           value: disable
         - name: FILE_STORAGE
-          value: s3
-        - name: AWS_ACCESS_KEY_ID
-          valueFrom:
-            secretKeyRef:
-              key: MINIO_ROOT_USER
-              name: outline-secret
-        - name: AWS_SECRET_ACCESS_KEY
-          valueFrom:
-            secretKeyRef:
-              key: MINIO_ROOT_PASSWORD
-              name: outline-secret
-        - name: AWS_REGION
-          value: us-east-1
-        - name: AWS_S3_UPLOAD_BUCKET_NAME
-          value: outline-data
-        - name: AWS_S3_UPLOAD_BUCKET_URL
-          value: http://127.0.0.1:9000
-        - name: AWS_S3_FORCE_PATH_STYLE
-          value: "true"
-        - name: AWS_S3_ACL
-          value: private
+          value: local
+        - name: FILE_STORAGE_LOCAL_ROOT_DIR
+          value: /var/lib/outline/data
         - name: SECRET_KEY
           valueFrom:
             secretKeyRef:
@@ -155,6 +137,9 @@ spec:
           requests:
             cpu: 50m
             memory: 600Mi
+        volumeMounts:
+        - mountPath: /var/lib/outline/data
+          name: outline-data
       - env:
         - name: POSTGRES_DB
           value: outline
@@ -169,6 +154,13 @@ spec:
           value: /var/lib/postgresql/data/pgdata
         image: postgres:16-bookworm
         imagePullPolicy: IfNotPresent
+        lifecycle:
+          preStop:
+            exec:
+              command:
+              - /bin/sh
+              - -c
+              - gosu postgres pg_ctl stop -D "$PGDATA" -m fast -w -t 50
         name: postgres
         ports:
         - containerPort: 5432
@@ -200,47 +192,44 @@ spec:
           requests:
             cpu: 10m
             memory: 64Mi
-      - args:
-        - server
-        - /data
-        env:
-        - name: MINIO_ROOT_USER
-          valueFrom:
-            secretKeyRef:
-              key: MINIO_ROOT_USER
-              name: outline-secret
-        - name: MINIO_ROOT_PASSWORD
-          valueFrom:
-            secretKeyRef:
-              key: MINIO_ROOT_PASSWORD
-              name: outline-secret
-        image: minio/minio:RELEASE.2025-09-07T16-13-09Z
-        imagePullPolicy: IfNotPresent
-        name: minio
-        ports:
-        - containerPort: 9000
-          name: s3
+      initContainers:
+      - command:
+        - sh
+        - -c
+        - chown 1001:1001 /data && chmod 0750 /data
+        image: busybox:1.36.1
+        name: outline-data-perms
         resources:
           limits:
-            cpu: 500m
-            memory: 512Mi
+            memory: 32Mi
           requests:
-            cpu: 10m
-            memory: 128Mi
+            cpu: 5m
+            memory: 16Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            add:
+            - CHOWN
+            - FOWNER
+            drop:
+            - ALL
+          runAsNonRoot: false
+          runAsUser: 0
         volumeMounts:
         - mountPath: /data
-          name: minio-data
+          name: outline-data
       priorityClassName: homelab-data
       securityContext:
         seccompProfile:
           type: RuntimeDefault
+      terminationGracePeriodSeconds: 60
       volumes:
       - name: postgres-data
         persistentVolumeClaim:
           claimName: outline-postgres-data
-      - name: minio-data
+      - name: outline-data
         persistentVolumeClaim:
-          claimName: outline-minio-data
+          claimName: outline-data
 ---
 apiVersion: bitnami.com/v1alpha1
 kind: SealedSecret
