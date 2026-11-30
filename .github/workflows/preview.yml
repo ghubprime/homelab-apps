@@ -121,6 +121,11 @@ jobs:
           [ "$FAILED" -eq 0 ] || { echo "::error::head render fails the generate.yml guards"; exit 1; }
           echo "✅ $COUNT manifest(s) pass"
 
+      - name: Guard - every namespaced object carries metadata.namespace (head)
+        run: |
+          python3 -c 'import yaml' 2>/dev/null || pip install --quiet pyyaml
+          python3 head/.github/scripts/check-namespaces.py head/manifests
+
       # Only rendered output is diffed (manifests/ and, where present, bootstrap/). Source
       # changes are already visible in the branch's own git diff.
       - name: Diff rendered output (main -> head)

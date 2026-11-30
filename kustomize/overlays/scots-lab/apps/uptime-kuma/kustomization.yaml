@@ -10,3 +10,16 @@ helmCharts:
     version: 4.1.0
     includeCRDs: false
     valuesFile: ../../../../../helm/overlays/scots-lab/apps/uptime-kuma/values-scots-lab.yaml
+# Kustomize >= 5.8 no longer runs the namespace transformer over helm output
+# (kubernetes-sigs/kustomize#6058), so objects from charts that do not template
+# metadata.namespace render namespace-less. Fill ONLY missing namespaces: never
+# rewrite one a chart set on purpose, never touch RoleBinding subjects (Rule #29).
+transformers:
+  - |-
+    apiVersion: builtin
+    kind: NamespaceTransformer
+    metadata:
+      name: fill-missing-namespace
+      namespace: uptime-kuma
+    unsetOnly: true
+    setRoleBindingSubjects: none

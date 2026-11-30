@@ -142,6 +142,13 @@ jobs:
           fi
           echo "✅ Validated $COUNT manifest(s) successfully"
 
+      # Kustomize >= 5.8 stopped namespacing helm output (kubernetes-sigs/kustomize#6058).
+      # A namespace-less PVC lands wherever its consumer defaults it - fail instead.
+      - name: Guard - every namespaced object carries metadata.namespace
+        run: |
+          python3 -c 'import yaml' 2>/dev/null || pip install --quiet pyyaml
+          python3 .github/scripts/check-namespaces.py manifests
+
       - name: Commit and Push generated manifests
         uses: stefanzweifel/git-auto-commit-action@v7
         with:
