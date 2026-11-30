@@ -18,22 +18,36 @@ jobs:
         with:
           fetch-depth: 0 # Required for git diff in generate-manifests.sh
 
+      # Toolchain pins live in .github/toolchain.env so preview.yml can render a branch with
+      # that branch's pins. Edit versions there, not here.
+      - name: Load toolchain pins
+        run: grep -E '^[A-Z_]+=' .github/toolchain.env >> "$GITHUB_ENV"
+
       - name: Install Helm
         uses: azure/setup-helm@v5
         with:
-          version: 'v3.12.0'
+          version: ${{ env.HELM_VERSION }}
 
       - name: Install Kustomize
         run: |
           cd /tmp
-          curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash -s 5.4.3
+          curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash -s "$KUSTOMIZE_VERSION"
           sudo mv kustomize /usr/local/bin/
 
       - name: Install kubeconform
         run: |
-          KUBECONFORM_VERSION="v0.6.7"
           curl -sL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" | tar xz -C /tmp
           sudo mv /tmp/kubeconform /usr/local/bin/
+
+      # The runner image ships its own helm and kustomize. Prove the pinned ones are the
+      # ones on PATH rather than trusting the install steps (Rule #30).
+      - name: Assert toolchain versions
+        run: |
+          set -euo pipefail
+          H=$(helm version --template '{{.Version}}'); K=$(kustomize version | sed 's/^v//')
+          echo "helm=$H kustomize=$K kubeconform=$(kubeconform -v)"
+          [ "$H" = "$HELM_VERSION" ] || { echo "::error::helm is $H, pinned $HELM_VERSION"; exit 1; }
+          [ "$K" = "${KUSTOMIZE_VERSION#v}" ] || { echo "::error::kustomize is $K, pinned $KUSTOMIZE_VERSION"; exit 1; }
 
       - name: Make script executable and run it
         run: |
@@ -108,7 +122,7 @@ jobs:
             # --ignore-missing-schemas: skip CRDs (Cilium, Gateway API, etc.) that have no upstream schema
             # --summary: only show errors, not every valid resource
             kubeconform \
-              --kubernetes-version 1.36.1 \
+              --kubernetes-version "$KUBE_SCHEMA_VERSION" \
               --ignore-missing-schemas \
               --summary \
               --output text \

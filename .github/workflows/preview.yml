@@ -1,0 +1,155 @@
+name: Render Preview
+
+# Renders a branch and diffs the output against main. NEVER commits, never touches main,
+# and ArgoCD never sees it (ArgoCD watches main's manifests/ only).
+#
+# Why: CI is the only place manifests may be rendered (Rule #2), and generate.yml renders on
+# push to main -- by which point ArgoCD is minutes from applying whatever came out. Changes
+# whose blast radius is the render itself (toolchain bumps, chart majors, Kustomize behaviour
+# changes like 5.8's namespace propagation into helmCharts, Rule #29) need to be seen first.
+#
+# Use:
+#   git push origin HEAD:preview/<name>          # runs automatically
+#   gh workflow run preview.yml -f ref=<branch>  # or on demand
+#   gh run download <run-id> -n render-preview   # render.diff, render.stat, head manifests
+#
+# Each side is rendered with ITS OWN .github/toolchain.env, so a pin bump previews correctly.
+on:
+  push:
+    branches:
+      - 'preview/**'
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or SHA to preview against main
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.event.inputs.ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render-diff:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout head
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.inputs.ref || github.ref }}
+          path: head
+          fetch-depth: 0
+
+      - name: Checkout main (base)
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          path: base
+          fetch-depth: 0
+
+      # One function, used for both sides, so base and head go through identical steps.
+      - name: Write render helper
+        run: |
+          cat > "$RUNNER_TEMP/render.sh" <<'EOF'
+          #!/usr/bin/env bash
+          # render.sh <checkout-dir>: install that checkout's pinned toolchain, assert it, render.
+          set -euo pipefail
+          DIR="$1"
+          set -a; . <(grep -E '^[A-Z_]+=' "$DIR/.github/toolchain.env"); set +a
+          echo "::group::toolchain for $DIR: helm=$HELM_VERSION kustomize=$KUSTOMIZE_VERSION schema=$KUBE_SCHEMA_VERSION"
+          T=$(mktemp -d)
+          curl -fsSL "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz" | tar xz -C "$T"
+          sudo install -m 0755 "$T/linux-amd64/helm" /usr/local/bin/helm
+          ( cd "$T" && curl -fsSL "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash -s "$KUSTOMIZE_VERSION" >/dev/null )
+          sudo install -m 0755 "$T/kustomize" /usr/local/bin/kustomize
+          curl -fsSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" | tar xz -C "$T"
+          sudo install -m 0755 "$T/kubeconform" /usr/local/bin/kubeconform
+          hash -r
+          H=$(helm version --template '{{.Version}}'); K=$(kustomize version | sed 's/^v//')
+          [ "$H" = "$HELM_VERSION" ] || { echo "::error::helm on PATH is $H, $DIR pins $HELM_VERSION"; exit 1; }
+          [ "$K" = "${KUSTOMIZE_VERSION#v}" ] || { echo "::error::kustomize on PATH is $K, $DIR pins $KUSTOMIZE_VERSION"; exit 1; }
+          echo "asserted helm=$H kustomize=$K kubeconform=$(kubeconform -v)"
+          echo "::endgroup::"
+          cd "$DIR"
+          chmod +x ./generate-manifests.sh
+          find kustomize -path '*/plugins/*' -name '*.sh' -exec chmod +x {} + 2>/dev/null || true
+          ./generate-manifests.sh --force
+          EOF
+          chmod +x "$RUNNER_TEMP/render.sh"
+
+      - name: Render base (main, main's toolchain)
+        run: |
+          echo "::group::render base"
+          "$RUNNER_TEMP/render.sh" base
+          echo "::endgroup::"
+
+      - name: Render head (branch, branch's toolchain)
+        run: |
+          echo "::group::render head"
+          "$RUNNER_TEMP/render.sh" head
+          echo "::endgroup::"
+
+      # The same three guards generate.yml enforces, applied to head. A preview that would
+      # fail the real pipeline must fail here too.
+      - name: Guard - determinism (head)
+        run: |
+          set -euo pipefail
+          cp -a head/manifests "$RUNNER_TEMP/render-a"
+          "$RUNNER_TEMP/render.sh" head > /dev/null 2>&1
+          if diff -rq --exclude='kustomize_error.log' "$RUNNER_TEMP/render-a" head/manifests > "$RUNNER_TEMP/churn.diff" 2>&1; then
+            echo "✅ head render is deterministic"
+          else
+            echo "::error::head render is NON-DETERMINISTIC (credential churn) - generate.yml would fail"
+            cat "$RUNNER_TEMP/churn.diff"; exit 1
+          fi
+
+      - name: Guard - 0-byte and schema (head)
+        run: |
+          set -uo pipefail
+          shopt -s globstar nullglob
+          set -a; . <(grep -E '^[A-Z_]+=' head/.github/toolchain.env); set +a
+          FAILED=0; COUNT=0
+          for m in head/manifests/**/_bootstrap.yaml; do
+            COUNT=$((COUNT + 1))
+            SIZE=$(stat -c%s "$m")
+            if [ "$SIZE" -lt 10 ]; then echo "❌ $m is ${SIZE} bytes (0-byte deletion trap)"; FAILED=1; continue; fi
+            kubeconform --kubernetes-version "$KUBE_SCHEMA_VERSION" --ignore-missing-schemas --summary --output text "$m" || FAILED=1
+          done
+          [ "$COUNT" -gt 0 ] || { echo "::error::head render produced no _bootstrap.yaml"; exit 1; }
+          [ "$FAILED" -eq 0 ] || { echo "::error::head render fails the generate.yml guards"; exit 1; }
+          echo "✅ $COUNT manifest(s) pass"
+
+      # Only rendered output is diffed (manifests/ and, where present, bootstrap/). Source
+      # changes are already visible in the branch's own git diff.
+      - name: Diff rendered output (main -> head)
+        run: |
+          set -uo pipefail
+          OUT="$RUNNER_TEMP/preview"; mkdir -p "$OUT"
+          : > "$OUT/render.diff"; : > "$OUT/render.stat"
+          for d in manifests bootstrap; do
+            [ -d "base/$d" ] || [ -d "head/$d" ] || continue
+            mkdir -p "base/$d" "head/$d"
+            git diff --no-index --no-color --stat=200 -- "base/$d" "head/$d" >> "$OUT/render.stat" || true
+            git diff --no-index --no-color -- "base/$d" "head/$d" >> "$OUT/render.diff" || true
+          done
+          cp -a head/manifests "$OUT/head-manifests"
+          FILES=$(grep -c '^diff --git' "$OUT/render.diff" || true)
+          ADDS=$(grep -c '^+[^+]' "$OUT/render.diff" || true); DELS=$(grep -c '^-[^-]' "$OUT/render.diff" || true)
+          {
+            echo "## Render preview: \`main\` -> \`${{ github.event.inputs.ref || github.ref_name }}\`"
+            echo
+            echo "**$FILES rendered file(s) differ** (+$ADDS / -$DELS lines). Full diff in the \`render-preview\` artifact."
+            echo
+            echo '```'; tail -n 60 "$OUT/render.stat"; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "files=$FILES adds=$ADDS dels=$DELS"
+
+      - name: Upload preview
+        uses: actions/upload-artifact@v7
+        with:
+          name: render-preview
+          path: ${{ runner.temp }}/preview
+          retention-days: 14
+          if-no-files-found: error
