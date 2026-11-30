@@ -20,16 +20,19 @@ patches:
       version: v1
       kind: Deployment
       name: changedetection-changedetection-io
-# Kustomize >= 5.8 no longer runs the namespace transformer over helm output
-# (kubernetes-sigs/kustomize#6058), so objects from charts that do not template
-# metadata.namespace render namespace-less. Fill ONLY missing namespaces: never
-# rewrite one a chart set on purpose, never touch RoleBinding subjects (Rule #29).
+# Kustomize >= 5.8 skips helm output in EVERY NamespaceTransformer - it checks the internal
+# helm-generated annotation and continues (kubernetes-sigs/kustomize#6058) - so objects from
+# charts that do not template metadata.namespace render namespace-less. Patches are not
+# subject to that skip. 'add' overwrites, which is safe here ONLY because every object in this
+# app belongs in changedetection (verified 2026-11-29: no cross-namespace objects in the render). If a
+# chart ever places something in another namespace on purpose, narrow this target first.
+# RoleBinding subjects are untouched (Rule #29). Guarded by .github/scripts/check-namespaces.py.
 transformers:
   - |-
     apiVersion: builtin
-    kind: NamespaceTransformer
+    kind: PatchTransformer
     metadata:
       name: fill-missing-namespace
-      namespace: changedetection
-    unsetOnly: true
-    setRoleBindingSubjects: none
+    target:
+      kind: ConfigMap|Secret|Service|ServiceAccount|PersistentVolumeClaim|Deployment|StatefulSet|DaemonSet|Job|CronJob|PodDisruptionBudget|NetworkPolicy
+    patch: '[{"op": "add", "path": "/metadata/namespace", "value": "changedetection"}]'
