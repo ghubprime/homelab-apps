@@ -46,7 +46,6 @@
 #   - immich           (photo/video library — potentially very large)
 #   - photoprism       (photo library)
 #   - outline          (wiki — PostgreSQL + MinIO)
-#   - actual-budget    (financial data — SQLite)
 #   - linkwarden       (bookmarks — PostgreSQL)
 #   - romm             (ROM library — MariaDB + 50Gi library PVC)
 #   - adguard-home     (DNS config)
