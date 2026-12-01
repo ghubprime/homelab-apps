@@ -29,9 +29,19 @@ jobs:
           version: ${{ env.HELM_VERSION }}
 
       - name: Install Kustomize
+        # Pinned release asset, sha256-verified against the same release's checksums.txt.
+        # Replaces install_kustomize.sh, which was fetched from kustomize's master branch
+        # (unpinned) and queried the GitHub API anonymously - rate-limited twice on
+        # 2026-12-01, once mid-rollback. Release downloads do not count against the API limit.
         run: |
+          set -euo pipefail
           cd /tmp
-          curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash -s "$KUSTOMIZE_VERSION"
+          base="https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv${KUSTOMIZE_VERSION}"
+          f="kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL --retry 3 -o "$f" "$base/$f"
+          curl -fsSL --retry 3 -o checksums.txt "$base/checksums.txt"
+          grep " $f\$" checksums.txt | sha256sum -c -
+          tar xzf "$f" kustomize
           sudo mv kustomize /usr/local/bin/
 
       - name: Install kubeconform

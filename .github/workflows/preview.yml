@@ -62,7 +62,10 @@ jobs:
           T=$(mktemp -d)
           curl -fsSL "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz" | tar xz -C "$T"
           sudo install -m 0755 "$T/linux-amd64/helm" /usr/local/bin/helm
-          ( cd "$T" && curl -fsSL "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash -s "$KUSTOMIZE_VERSION" >/dev/null )
+          # Pinned release asset + checksum (not install_kustomize.sh: unpinned, GitHub API rate limit).
+          kb="https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv${KUSTOMIZE_VERSION}"
+          kf="kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz"
+          ( cd "$T" && curl -fsSL --retry 3 -o "$kf" "$kb/$kf" && curl -fsSL --retry 3 "$kb/checksums.txt" | grep " $kf\$" | sha256sum -c - >/dev/null && tar xzf "$kf" kustomize )
           sudo install -m 0755 "$T/kustomize" /usr/local/bin/kustomize
           curl -fsSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" | tar xz -C "$T"
           sudo install -m 0755 "$T/kubeconform" /usr/local/bin/kubeconform
