@@ -3,8 +3,9 @@
 
 image:
   repository: louislam/uptime-kuma
-  # Pinned from rolling :1 tag to exact digest to prevent unnecessary pulls
-  tag: "1@sha256:3d632903e6af34139a37f18055c4f1bfd9b7205ae1138f1e5e8940ddc1d176f9"
+  # 2.x "-slim": no embedded MariaDB/Chromium (177 MiB vs 590 MiB) - this instance uses SQLite.
+  # 1.x -> 2.x migrated kuma.db in place (one-way) and wrote data/db-config.json {"type":"sqlite"}.
+  tag: "2.5.13-slim@sha256:4028be66c425621731407e992343d486f7b74e4e28956de032ce85552285beaa"
   pullPolicy: IfNotPresent
 
 # Persistent storage for SQLite database
