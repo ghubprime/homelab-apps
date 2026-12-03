@@ -177,6 +177,11 @@ spec:
 
               echo "=== GDrive Retention Cleanup: $(date -Iseconds) ==="
 
+              # No `delete --rmdirs`: with --min-age the filtered listing hides the young
+              # files, so rclone tried to rmdir every backup directory and failed each one
+              # ("directory not empty", 1,579 errors on 2026-12-01) - the job exited 1 every
+              # month while deleting nothing wrongly. `rclone rmdirs` applies no file filter
+              # and removes only directories that really are empty.
               # Both prunes always run; EXIT_CODE keeps the first failure so a partial
               # cleanup still reports /fail rather than a misleading success.
               EXIT_CODE=0
@@ -187,8 +192,12 @@ spec:
                 --config /tmp/rclone.conf \
                 --min-age 365d \
                 --log-level INFO \
-                --stats-one-line \
-                --rmdirs || EXIT_CODE=$?
+                --stats-one-line || EXIT_CODE=$?
+              rclone rmdirs \
+                GDrive:velero-mirror \
+                --config /tmp/rclone.conf \
+                --leave-root \
+                --log-level INFO || EXIT_CODE=$?
               echo "Velero mirror pruning complete."
 
               echo "--- Pruning pvc-snapshots (>180 days) ---"
@@ -197,8 +206,12 @@ spec:
                 --config /tmp/rclone.conf \
                 --min-age 180d \
                 --log-level INFO \
-                --stats-one-line \
-                --rmdirs || EXIT_CODE=$?
+                --stats-one-line || EXIT_CODE=$?
+              rclone rmdirs \
+                GDrive:pvc-snapshots \
+                --config /tmp/rclone.conf \
+                --leave-root \
+                --log-level INFO || EXIT_CODE=$?
               echo "PVC snapshots pruning complete."
 
               echo "--- Drive usage summary ---"
