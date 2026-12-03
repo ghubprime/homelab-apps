@@ -1,6 +1,12 @@
 # Protect from eviction during disk pressure events
 priorityClassName: homelab-data
 
+# Chart 0.24.1 (gabe565, abandoned) defaults to 2.14.7; the app image is pinned here instead.
+# v3 can only be reached from 2.20.15.
+image:
+  repository: ghcr.io/paperless-ngx/paperless-ngx
+  tag: "2.20.15@sha256:6c86cad803970ea782683a8e80e7403444c5bf3cf70de63b4d3c8e87500db92f"
+
 env:
   TZ: "UTC"
   PAPERLESS_URL: "https://docs.srbii.com"
