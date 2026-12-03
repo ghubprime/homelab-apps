@@ -576,7 +576,7 @@ spec:
           value: https://docs.srbii.com
         - name: TZ
           value: UTC
-        image: ghcr.io/paperless-ngx/paperless-ngx:2.14.7
+        image: ghcr.io/paperless-ngx/paperless-ngx:2.20.15@sha256:6c86cad803970ea782683a8e80e7403444c5bf3cf70de63b4d3c8e87500db92f
         imagePullPolicy: IfNotPresent
         livenessProbe:
           failureThreshold: 3
