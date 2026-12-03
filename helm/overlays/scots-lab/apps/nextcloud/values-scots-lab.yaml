@@ -18,6 +18,17 @@ resources:
     cpu: 1000m
     memory: 1Gi
 
+# The image runs occ upgrade BEFORE Apache starts. Without a startup probe the liveness probe
+# (3 x 10 s) killed the container mid-upgrade on 2026-12-03 (33.0.11), leaving maintenance mode on.
+# Liveness/readiness only begin once this passes; 90 x 10 s = 15 min for an upgrade.
+startupProbe:
+  enabled: true
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 90
+  successThreshold: 1
+
 ingress:
   enabled: false
 
