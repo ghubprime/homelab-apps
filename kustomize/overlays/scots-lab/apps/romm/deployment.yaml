@@ -36,8 +36,8 @@ spec:
               value: "3306"
             - name: DB_NAME
               value: "romm"
-            - name: ROMM_BASE_PATH
-              value: "/"
+            # ROMM_BASE_PATH is the DATA root (default /romm), not a URL prefix. It was set to "/", so
+            # library/resources/config/assets lived in the container layer and the PVCs below were unused.
           envFrom:
             - secretRef:
                 name: romm-secret
