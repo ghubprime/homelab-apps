@@ -14,8 +14,9 @@ resources:
   - cronjob-gdrive-backup.yaml
 helmCharts:
   - name: immich
-    repo: https://immich-app.github.io/immich-charts
-    version: "0.11.1"
+    # Since chart 0.13 Immich publishes to OCI only (the GitHub Pages repo is deprecated).
+    repo: oci://ghcr.io/immich-app/immich-charts
+    version: "0.13.4"
     releaseName: immich
     namespace: immich
     valuesFile: values.yaml
