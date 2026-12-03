@@ -96,7 +96,7 @@ spec:
           value: "1000"
         - name: TZ
           value: America/Los_Angeles
-        image: linuxserver/netbootxyz:0.7.6
+        image: ghcr.io/netbootxyz/netbootxyz:0.7.6-nbxyz28@sha256:a3af92f8447d4df33e7d18607c968db792a6b2da0db9c2255ceb7f45e01897bd
         imagePullPolicy: IfNotPresent
         name: netbootxyz
         ports:
