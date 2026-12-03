@@ -15,6 +15,14 @@ controllers:
           IMMICH_IGNORE_MOUNT_CHECK_ERRORS: "true"
 
 server:
+  # Per-component tag + digest (the chart's shared controllers.main tag is v2.6.3 in 0.11.1;
+  # component values are merged over it). Server and ML must stay on the same version.
+  controllers:
+    main:
+      containers:
+        main:
+          image:
+            tag: v2.7.5@sha256:c15bff75068effb03f4355997d03dc7e0fc58720c2b54ad6f7f10d1bc57efaa5
   image:
     pullPolicy: IfNotPresent
   resources:
@@ -26,6 +34,12 @@ server:
       memory: 1Gi
 
 machine-learning:
+  controllers:
+    main:
+      containers:
+        main:
+          image:
+            tag: v2.7.5@sha256:a2501141440f10516d329fdfba2c68082e19eb9ba6016c061ac80d23beadf7f3
   image:
     pullPolicy: IfNotPresent
   resources:
