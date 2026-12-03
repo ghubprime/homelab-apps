@@ -134,7 +134,7 @@ spec:
           value: ws://localhost:3000/?stealth=1&--disable-web-security=true
         - name: TZ
           value: UTC
-        image: ghcr.io/dgtlmoon/changedetection.io:0.45.17
+        image: ghcr.io/dgtlmoon/changedetection.io:0.71.1@sha256:abac7e59b7dd891e25b4f9aba264335fc382c4bfd0fea57c33b0aca336784351
         imagePullPolicy: IfNotPresent
         livenessProbe:
           failureThreshold: 3
@@ -191,7 +191,7 @@ spec:
       dnsPolicy: ClusterFirst
       enableServiceLinks: true
       serviceAccountName: default
-      terminationGracePeriodSeconds: 0
+      terminationGracePeriodSeconds: 30
       volumes:
       - name: data
         persistentVolumeClaim:
