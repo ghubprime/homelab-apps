@@ -20,7 +20,7 @@ spec:
       containers:
       - name: rackula
         # Pinned from :latest for Renovate tracking and rollback safety
-        image: ghcr.io/rackulalives/rackula:0.10.0
+        image: ghcr.io/rackulalives/rackula:26.11.1
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8080
