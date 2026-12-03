@@ -20,7 +20,7 @@ spec:
       priorityClassName: homelab-data
       containers:
       - name: onetimesecret
-        image: onetimesecret/onetimesecret:v0.25.5
+        image: onetimesecret/onetimesecret:v0.26.21@sha256:39fe1cb6bc761a9481eb438b93462533a9056e7cd25853e6ac5faaa7d03e30f7
         ports:
         - containerPort: 3000
           name: http
