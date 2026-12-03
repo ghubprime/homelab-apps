@@ -5,13 +5,14 @@ controllers:
     annotations:
       reloader.stakater.com/auto: "true"
     pod:
-      # DNS server — network-wide outage if evicted
+      # Intended as the LAN DNS server - but never configured (still at the first-run wizard on :3000,
+      # no AdGuardHome.yaml; 192.168.8.53:53 answers nothing). See Knowledge/known-issues.md.
       priorityClassName: homelab-critical
     containers:
       main:
         image:
           repository: adguard/adguardhome
-          tag: v0.107.74
+          tag: v1.0.1
           pullPolicy: IfNotPresent
         env:
           TZ: "America/Los_Angeles"
