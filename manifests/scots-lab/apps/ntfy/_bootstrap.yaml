@@ -72,7 +72,7 @@ spec:
       containers:
       - args:
         - serve
-        image: binwiederhier/ntfy:v2.23.0
+        image: binwiederhier/ntfy:v2.38.3
         imagePullPolicy: IfNotPresent
         name: ntfy
         ports:
