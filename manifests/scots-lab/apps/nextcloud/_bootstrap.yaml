@@ -339,6 +339,18 @@ spec:
           requests:
             cpu: 100m
             memory: 256Mi
+        startupProbe:
+          failureThreshold: 90
+          httpGet:
+            httpHeaders:
+            - name: Host
+              value: files.srbii.com
+            path: /status.php
+            port: 80
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          successThreshold: 1
+          timeoutSeconds: 5
         volumeMounts:
         - mountPath: /var/www/
           name: nextcloud-main
