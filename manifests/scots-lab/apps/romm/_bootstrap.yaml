@@ -110,6 +110,8 @@ spec:
         - mountPath: /romm/resources
           name: resources
       - env:
+        - name: MARIADB_AUTO_UPGRADE
+          value: "1"
         - name: MYSQL_DATABASE
           value: romm
         - name: MYSQL_USER
@@ -124,7 +126,7 @@ spec:
             secretKeyRef:
               key: DB_PASSWD
               name: romm-secret
-        image: mariadb:11-jammy
+        image: mariadb:11.8.10-noble@sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
         imagePullPolicy: IfNotPresent
         name: mariadb
         ports:
