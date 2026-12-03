@@ -18,8 +18,8 @@ metadata:
     app.kubernetes.io/instance: uptime-kuma
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: uptime-kuma
-    app.kubernetes.io/version: 2.3.0
-    helm.sh/chart: uptime-kuma-4.1.0
+    app.kubernetes.io/version: 2.5.0
+    helm.sh/chart: uptime-kuma-4.2.0
   name: uptime-kuma
   namespace: uptime-kuma
 spec:
@@ -40,8 +40,8 @@ metadata:
     app.kubernetes.io/instance: uptime-kuma
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: uptime-kuma
-    app.kubernetes.io/version: 2.3.0
-    helm.sh/chart: uptime-kuma-4.1.0
+    app.kubernetes.io/version: 2.5.0
+    helm.sh/chart: uptime-kuma-4.2.0
   name: uptime-kuma-pvc
   namespace: uptime-kuma
 spec:
@@ -59,8 +59,8 @@ metadata:
     app.kubernetes.io/instance: uptime-kuma
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: uptime-kuma
-    app.kubernetes.io/version: 2.3.0
-    helm.sh/chart: uptime-kuma-4.1.0
+    app.kubernetes.io/version: 2.5.0
+    helm.sh/chart: uptime-kuma-4.2.0
   name: uptime-kuma
   namespace: uptime-kuma
 spec:
@@ -80,7 +80,7 @@ spec:
       automountServiceAccountToken: false
       containers:
       - env: null
-        image: louislam/uptime-kuma:1@sha256:3d632903e6af34139a37f18055c4f1bfd9b7205ae1138f1e5e8940ddc1d176f9
+        image: louislam/uptime-kuma:2.5.13-slim@sha256:4028be66c425621731407e992343d486f7b74e4e28956de032ce85552285beaa
         imagePullPolicy: IfNotPresent
         livenessProbe:
           exec:
@@ -165,8 +165,8 @@ metadata:
     app.kubernetes.io/instance: uptime-kuma
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: uptime-kuma
-    app.kubernetes.io/version: 2.3.0
-    helm.sh/chart: uptime-kuma-4.1.0
+    app.kubernetes.io/version: 2.5.0
+    helm.sh/chart: uptime-kuma-4.2.0
   name: uptime-kuma-test-connection
   namespace: uptime-kuma
 spec:
