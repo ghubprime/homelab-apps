@@ -179,7 +179,7 @@ spec:
         - -c
         - until pg_isready -h guacamole-postgresql -p 5432 -U guacamole; do echo waiting
           for db; sleep 2; done;
-        image: postgres:16-alpine
+        image: postgres:16.16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
         name: wait-for-db
       - args:
         - |
@@ -219,7 +219,7 @@ spec:
             secretKeyRef:
               key: POSTGRES_PASSWORD
               name: guacamole-db-secret
-        image: postgres:16-alpine
+        image: postgres:16.16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
         name: apply-schema
         volumeMounts:
         - mountPath: /initdb-dir
@@ -256,7 +256,7 @@ spec:
             secretKeyRef:
               key: POSTGRES_PASSWORD
               name: guacamole-db-secret
-        image: postgres:16-alpine
+        image: postgres:16.16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
         name: postgresql
         ports:
         - containerPort: 5432
