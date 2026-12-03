@@ -8,3 +8,4 @@ resources:
   - service.yaml
   - httproute.yaml
   - sealed-oauth-secret.yaml
+  - sealed-homebox-secret.yaml
