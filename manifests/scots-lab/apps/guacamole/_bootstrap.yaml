@@ -164,7 +164,7 @@ spec:
           }
           EOF
           nginx -g 'daemon off;'
-        image: nginx:alpine
+        image: nginx:1.30.8-alpine3.24@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
         name: user-agent-spoofer
         resources:
           limits:
