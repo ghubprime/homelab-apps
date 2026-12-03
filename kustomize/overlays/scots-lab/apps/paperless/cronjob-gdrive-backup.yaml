@@ -81,7 +81,7 @@ spec:
                       app.kubernetes.io/name: paperless-ngx
           containers:
             - name: rclone
-              image: rclone/rclone:1.69
+              image: rclone/rclone:1.76.0
               command: ["/bin/sh", "-c"]
               args:
                 - |
@@ -247,7 +247,7 @@ spec:
                       app.kubernetes.io/name: paperless-ngx
           containers:
             - name: rclone
-              image: rclone/rclone:1.69
+              image: rclone/rclone:1.76.0
               command: ["/bin/sh", "-c"]
               args:
                 - |
