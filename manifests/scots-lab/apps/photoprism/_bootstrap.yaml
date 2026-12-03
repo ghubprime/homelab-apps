@@ -23,7 +23,7 @@ metadata:
     app.kubernetes.io/instance: photoprism
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: photoprism
-    helm.sh/chart: photoprism-plus-1.0.4
+    helm.sh/chart: photoprism-plus-1.1.8
   name: photoprism-photoprism
   namespace: photoprism
 spec:
@@ -39,11 +39,14 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: Delete=false
+    helm.sh/resource-policy: keep
   labels:
     app.kubernetes.io/instance: photoprism
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: photoprism
-    helm.sh/chart: photoprism-plus-1.0.4
+    helm.sh/chart: photoprism-plus-1.1.8
   name: photoprism-photoprism-originals
   namespace: photoprism
 spec:
@@ -57,11 +60,14 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: Delete=false
+    helm.sh/resource-policy: keep
   labels:
     app.kubernetes.io/instance: photoprism
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: photoprism
-    helm.sh/chart: photoprism-plus-1.0.4
+    helm.sh/chart: photoprism-plus-1.1.8
   name: photoprism-photoprism-storage
   namespace: photoprism
 spec:
@@ -79,7 +85,7 @@ metadata:
     app.kubernetes.io/instance: photoprism
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: photoprism
-    helm.sh/chart: photoprism-plus-1.0.4
+    helm.sh/chart: photoprism-plus-1.1.8
   name: photoprism-photoprism
   namespace: photoprism
 spec:
@@ -137,7 +143,7 @@ spec:
         - name: PHOTOPRISM_OIDC_WEBDAV
           value: "false"
         - name: PHOTOPRISM_APP_COLOR
-          value: '#1d1d1e'
+          value: '#19191a'
         - name: PHOTOPRISM_APP_NAME
           value: PhotoPrism
         - name: PHOTOPRISM_AUTH_MODE
@@ -157,6 +163,8 @@ spec:
           value: GET, HEAD, OPTIONS
         - name: PHOTOPRISM_DEFAULT_LOCALE
           value: en
+        - name: PHOTOPRISM_DISABLE_MCP
+          value: "false"
         - name: PHOTOPRISM_DISABLE_STS
           value: "true"
         - name: PHOTOPRISM_DISABLE_TLS
@@ -202,16 +210,29 @@ spec:
         ports:
         - containerPort: 2342
           name: http
+        readinessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /api/v1/status
+            port: http
+            scheme: HTTP
+          periodSeconds: 10
+          timeoutSeconds: 5
         securityContext:
           allowPrivilegeEscalation: true
-          capabilities:
-            drop:
-            - ALL
           runAsGroup: 0
           runAsNonRoot: false
           runAsUser: 0
           seccompProfile:
             type: RuntimeDefault
+        startupProbe:
+          failureThreshold: 60
+          httpGet:
+            path: /api/v1/status
+            port: http
+            scheme: HTTP
+          periodSeconds: 10
+          timeoutSeconds: 5
         volumeMounts:
         - mountPath: /photoprism/originals
           name: originals
