@@ -6,7 +6,7 @@ image:
   repository: nextcloud
   # One major per deploy; the image entrypoint runs occ upgrade when the version changes. After each,
   # run occ app:update --all and db:add-missing-indices (Knowledge/upgrade-plan-2026-11.md Stage 10).
-  tag: 33.0.11-apache@sha256:c62ca81aa5ba8db04e137f296031312cbfeb166a34311a94a730cedd7ee48906
+  tag: 34.0.6-apache@sha256:143c5910670b7364debbbbe99a82924d96dfe0a5fcc00c2c8639b366ffc4916c
   pullPolicy: IfNotPresent
 
 # Right-size for homelab — PHP-Apache with document processing
