@@ -6,6 +6,7 @@ resources:
   - network-policy.yaml
   - namespace.yaml
   - deployment.yaml
+  - configmap.yaml
   - service.yaml
   - httproute.yaml
   - pvc.yaml

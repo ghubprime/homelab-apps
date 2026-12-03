@@ -1,0 +1,15 @@
+---
+# RomM config.yml. Since 5.3 RomM refuses to start until the library layout is declared here.
+# Structure A = RomM's documented default: <library>/roms/<platform>/<game>, firmware in bios/<platform>.
+# Mounted read-only (subPath): settings changed in the web UI's config editor will not persist - edit here.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: romm-config
+  namespace: romm
+data:
+  config.yml: |
+    filesystem:
+      structure:
+        default: "roms/{platform}/{game}"
+        firmware: "bios/{platform}"
