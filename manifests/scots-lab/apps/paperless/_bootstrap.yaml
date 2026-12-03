@@ -1291,7 +1291,7 @@ spec:
                   key: healthcheck-url-paperless-export
                   name: rclone-config
                   optional: true
-            image: rclone/rclone:1.69
+            image: rclone/rclone:1.76.0
             name: rclone
             resources:
               limits:
@@ -1458,7 +1458,7 @@ spec:
                   key: healthcheck-url-paperless-media
                   name: rclone-config
                   optional: true
-            image: rclone/rclone:1.69
+            image: rclone/rclone:1.76.0
             name: rclone
             resources:
               limits:

@@ -91,7 +91,7 @@ spec:
                   key: healthcheck-url-r2-mirror
                   name: rclone-config
                   optional: true
-            image: rclone/rclone:1.69
+            image: rclone/rclone:1.76.0
             name: rclone
             resources:
               limits:
@@ -240,7 +240,7 @@ spec:
                   key: healthcheck-url-retention-cleanup
                   name: rclone-config
                   optional: true
-            image: rclone/rclone:1.69
+            image: rclone/rclone:1.76.0
             name: rclone
             resources:
               limits:
