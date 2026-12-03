@@ -51,6 +51,10 @@ spec:
             # Keycloak, and every notification target is in-cluster.
             - name: INTEGRATIONS_ALLOW_PRIVATE_IPS
               value: "True"
+            # Upstream defaults DEBUG to True: any error, including on the unauthenticated /ping/
+            # route, rendered Django's debug page (settings, traceback). Whitenoise serves static.
+            - name: DEBUG
+              value: "False"
           volumeMounts:
             - name: data
               mountPath: /config
