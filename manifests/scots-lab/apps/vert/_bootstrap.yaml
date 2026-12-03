@@ -38,7 +38,7 @@ spec:
         app: vert
     spec:
       containers:
-      - image: ghcr.io/vert-sh/vert:sha-ed2baae
+      - image: ghcr.io/vert-sh/vert:sha-9d2c9d8@sha256:67cc0ecfcc81ea6c0c7dd730582acc1093cd2e97a96f365fa5b69d7bc0edbd8b
         imagePullPolicy: IfNotPresent
         name: vert
         ports:
