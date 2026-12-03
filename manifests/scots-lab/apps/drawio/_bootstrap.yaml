@@ -38,7 +38,7 @@ spec:
         app: drawio
     spec:
       containers:
-      - image: jgraph/drawio@sha256:63ba7ecd6722edc6fba7ee5285c37cf0e133205e5bf20d0a71646e76caddc1e7
+      - image: jgraph/drawio:32.8.0@sha256:c1f97fa58e3340b4ef6be808b64cbd112aa1e433fcf8e6c66f32606fbb4efcc0
         imagePullPolicy: IfNotPresent
         name: drawio
         ports:
