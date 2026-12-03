@@ -204,7 +204,7 @@ spec:
         envFrom:
         - secretRef:
             name: photoprism-oidc-secret
-        image: docker.io/photoprism/photoprism:ce
+        image: docker.io/photoprism/photoprism:261029@sha256:9409cf8e5a6ebcbe3170d14537556cbc20997aaa307096d6eeedbfc5eeef6719
         imagePullPolicy: IfNotPresent
         name: photoprism-plus
         ports:
