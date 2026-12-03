@@ -49,7 +49,7 @@ spec:
               memory: 32Mi
       containers:
         - name: outline
-          image: outlinewiki/outline:1.7.1
+          image: outlinewiki/outline:1.13.0@sha256:4583bb244dbb4464d8a632c75044d3b2f9fe44382b6a4b84d97995f473b823e4
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 3000
