@@ -17,6 +17,9 @@ metadata:
   namespace: guacamole
 spec:
   replicas: 1
+  # RWO volume: RollingUpdate deadlocks (new pod cannot attach while the old one runs) - seen 2026-12-03.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: postgresql
