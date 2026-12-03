@@ -8,6 +8,30 @@ metadata:
   name: immich
 ---
 apiVersion: v1
+kind: ServiceAccount
+metadata:
+  labels:
+    app.kubernetes.io/instance: immich
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: machine-learning
+    app.kubernetes.io/version: v3.2.0
+    helm.sh/chart: immich-0.13.4
+  name: immich-machine-learning
+  namespace: immich
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  labels:
+    app.kubernetes.io/instance: immich
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: server
+    app.kubernetes.io/version: v3.2.0
+    helm.sh/chart: immich-0.13.4
+  name: immich-server
+  namespace: immich
+---
+apiVersion: v1
 kind: Service
 metadata:
   labels:
@@ -15,8 +39,8 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: machine-learning
     app.kubernetes.io/service: immich-machine-learning
-    app.kubernetes.io/version: v2.6.3
-    helm.sh/chart: immich-0.11.1
+    app.kubernetes.io/version: v3.2.0
+    helm.sh/chart: immich-0.13.4
   name: immich-machine-learning
   namespace: immich
 spec:
@@ -61,8 +85,8 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: server
     app.kubernetes.io/service: immich-server
-    app.kubernetes.io/version: v2.6.3
-    helm.sh/chart: immich-0.11.1
+    app.kubernetes.io/version: v3.2.0
+    helm.sh/chart: immich-0.13.4
   name: immich-server
   namespace: immich
 spec:
@@ -112,8 +136,8 @@ metadata:
     app.kubernetes.io/instance: immich
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: machine-learning
-    app.kubernetes.io/version: v2.6.3
-    helm.sh/chart: immich-0.11.1
+    app.kubernetes.io/version: v3.2.0
+    helm.sh/chart: immich-0.13.4
   name: immich-machine-learning
   namespace: immich
 spec:
@@ -133,7 +157,7 @@ spec:
         app.kubernetes.io/instance: immich
         app.kubernetes.io/name: machine-learning
     spec:
-      automountServiceAccountToken: true
+      automountServiceAccountToken: false
       containers:
       - env:
         - name: DB_DATABASE_NAME
@@ -158,7 +182,7 @@ spec:
           value: immich-redis-master
         - name: TRANSFORMERS_CACHE
           value: /cache
-        image: ghcr.io/immich-app/immich-machine-learning:v2.7.5@sha256:a2501141440f10516d329fdfba2c68082e19eb9ba6016c061ac80d23beadf7f3
+        image: ghcr.io/immich-app/immich-machine-learning:v3.4.2@sha256:739405742a79bd7447227c553bb62ed5491aa36acf00bc667af7f9c93b6fae91
         imagePullPolicy: IfNotPresent
         livenessProbe:
           failureThreshold: 3
@@ -198,7 +222,7 @@ spec:
       hostNetwork: false
       hostPID: false
       priorityClassName: homelab-data
-      serviceAccountName: default
+      serviceAccountName: immich-machine-learning
       volumes:
       - emptyDir: {}
         name: cache
@@ -240,8 +264,8 @@ metadata:
     app.kubernetes.io/instance: immich
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: server
-    app.kubernetes.io/version: v2.6.3
-    helm.sh/chart: immich-0.11.1
+    app.kubernetes.io/version: v3.2.0
+    helm.sh/chart: immich-0.13.4
   name: immich-server
   namespace: immich
 spec:
@@ -261,7 +285,7 @@ spec:
         app.kubernetes.io/instance: immich
         app.kubernetes.io/name: server
     spec:
-      automountServiceAccountToken: true
+      automountServiceAccountToken: false
       containers:
       - env:
         - name: DB_DATABASE_NAME
@@ -280,7 +304,7 @@ spec:
           value: http://immich-machine-learning:3003
         - name: REDIS_HOSTNAME
           value: immich-redis-master
-        image: ghcr.io/immich-app/immich-server:v2.7.5@sha256:c15bff75068effb03f4355997d03dc7e0fc58720c2b54ad6f7f10d1bc57efaa5
+        image: ghcr.io/immich-app/immich-server:v3.4.2@sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd
         imagePullPolicy: IfNotPresent
         livenessProbe:
           failureThreshold: 3
@@ -320,7 +344,7 @@ spec:
       hostNetwork: false
       hostPID: false
       priorityClassName: homelab-data
-      serviceAccountName: default
+      serviceAccountName: immich-server
       volumes:
       - name: data
         persistentVolumeClaim:
