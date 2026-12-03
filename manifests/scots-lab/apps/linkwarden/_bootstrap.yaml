@@ -95,7 +95,7 @@ spec:
             secretKeyRef:
               key: KEYCLOAK_CLIENT_SECRET
               name: linkwarden-secret
-        image: ghcr.io/linkwarden/linkwarden:v2.14.1
+        image: ghcr.io/linkwarden/linkwarden:v2.17.0
         imagePullPolicy: IfNotPresent
         name: linkwarden
         ports:
