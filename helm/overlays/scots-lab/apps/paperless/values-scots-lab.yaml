@@ -5,7 +5,7 @@ priorityClassName: homelab-data
 # v3 can only be reached from 2.20.15.
 image:
   repository: ghcr.io/paperless-ngx/paperless-ngx
-  tag: "2.20.15@sha256:6c86cad803970ea782683a8e80e7403444c5bf3cf70de63b4d3c8e87500db92f"
+  tag: "3.5.1@sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9"
 
 env:
   TZ: "UTC"
@@ -14,6 +14,12 @@ env:
   PAPERLESS_APPS: "allauth.socialaccount.providers.openid_connect"
   PAPERLESS_SOCIAL_AUTO_SIGNUP: "true"
   PAPERLESS_DISABLE_REGULAR_LOGIN: "false"
+  # Required since v3 (docs/migration-v3.md).
+  PAPERLESS_SECRET_KEY:
+    valueFrom:
+      secretKeyRef:
+        name: paperless-secret-key
+        key: PAPERLESS_SECRET_KEY
   PAPERLESS_SOCIALACCOUNT_PROVIDERS:
     valueFrom:
       secretKeyRef:
