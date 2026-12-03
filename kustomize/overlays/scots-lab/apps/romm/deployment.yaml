@@ -55,12 +55,16 @@ spec:
               memory: 1Gi
 
         - name: mariadb
-          image: mariadb:11-jammy
+          # 11-jammy froze at 11.3.2 (a short-term release) when the jammy variant was dropped; 11.8 is LTS.
+          image: mariadb:11.8.10-noble@sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 3306
               name: mariadb
           env:
+            # Runs mariadb-upgrade when the data dir is from an older version (system tables backed up first).
+            - name: MARIADB_AUTO_UPGRADE
+              value: "1"
             - name: MYSQL_DATABASE
               value: "romm"
             - name: MYSQL_USER
