@@ -563,6 +563,11 @@ spec:
           value: "8000"
         - name: PAPERLESS_REDIS
           value: redis://:$(A_REDIS_PASSWORD)@paperless-redis-master
+        - name: PAPERLESS_SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              key: PAPERLESS_SECRET_KEY
+              name: paperless-secret-key
         - name: PAPERLESS_SOCIALACCOUNT_PROVIDERS
           valueFrom:
             secretKeyRef:
@@ -576,7 +581,7 @@ spec:
           value: https://docs.srbii.com
         - name: TZ
           value: UTC
-        image: ghcr.io/paperless-ngx/paperless-ngx:2.20.15@sha256:6c86cad803970ea782683a8e80e7403444c5bf3cf70de63b4d3c8e87500db92f
+        image: ghcr.io/paperless-ngx/paperless-ngx:3.5.1@sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
         imagePullPolicy: IfNotPresent
         livenessProbe:
           failureThreshold: 3
@@ -1578,6 +1583,20 @@ spec:
     metadata:
       name: paperless-redis-creds
       namespace: paperless
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: paperless-secret-key
+  namespace: paperless
+spec:
+  encryptedData:
+    PAPERLESS_SECRET_KEY: AgAjC+GR4r3VY13cjQGWTCwU/N44pcto36IkzlA6BG/Gt7+7oJSsOtPBqGio7pZgmmYjyor3AnzsKZRI7cjaknwtE147PZWl3FRwH+SpE7RTjNu82kTuHMQOG9VHcNB6SG4zizm2h9pDK3Qk+CVZBCnLcTQjESoFE2CjT0Sx0UNdGLWwwZ61v2EH5tfKbGHtlh5cFtiBE1cZt3dHkgtf5ZIzhZKXUTRTTjKearCzoN0rXbESYVoslJIOuJOKdva8xMvcFEiVi0TDCgtvxja4t3XXEeBqNF+jgRp4Tew56KVDz7Kk0KCAglQi9tYE8C0C/MTcKZ5SGzmDXNr/lYL/wEKJDfzD8Gl8SvhJmghNXdcbXw9TeiZLRY1eDqqh0Jt7ZyOgLm7FiaJy2odTnguA8njRRvF+vcbIjikB8EVP2NHAZhHlrrWC5DNd9kj8cdXNelEiXLUTMiy5f657hWuwsgyo2yRJLJdq3KsCmjYGSOJf3rwyeg3TqBhkOLGDvd6t9kPUG1CLoKg/V+R6OJvCLkGdfpMfgBHp0WpVuSlmjg3ojEEZJXk8YtRm+NZ/ijtq+Db444f1Y2JPUNIUfH4Oy97FaI10Q85lzfuDnMJ7DwSkF84YahwX0Km/apXjmYpamCI1M4hdzvbneGNFDhBUzqI+F0z4pQvULaL3o/rRg4y5kD6LWLGRyLqr67KbwjLiT5ZSgFkKGy1NrLtV8KdZHIE8ZlsOlk4ssVLZEBNJ7fizH+z7Nqid2SxHnN1mxXnBkIJ5sVOJwBMtt+yBsr+cJsXd2ticFlUkJhsmSVrwIhUywbc/j9MWvw==
+  template:
+    metadata:
+      name: paperless-secret-key
+      namespace: paperless
+    type: Opaque
 ---
 apiVersion: bitnami.com/v1alpha1
 kind: SealedSecret
