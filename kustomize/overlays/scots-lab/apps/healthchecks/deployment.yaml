@@ -23,8 +23,8 @@ spec:
           type: RuntimeDefault
       containers:
         - name: healthchecks
-          # LinuxServer uses rolling ls-xxx tags; pinned to digest to prevent unnecessary pulls
-          image: lscr.io/linuxserver/healthchecks@sha256:9c41e787577d7812f7b75d4bbf53a19697403ce7759c108dc772b85cd4531b58
+          # LinuxServer rebuilds weekly (-lsNNN); tag + digest so Renovate can read the version.
+          image: lscr.io/linuxserver/healthchecks:v5.0.3-ls374@sha256:c15e4adf1f80a055c30dc0a32265f58e80d5de84dbdee7a98293d7e25436024a
           imagePullPolicy: IfNotPresent
           securityContext:
             runAsUser: 0
