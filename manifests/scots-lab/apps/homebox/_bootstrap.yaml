@@ -70,7 +70,12 @@ spec:
               name: homebox-oauth-secret
         - name: HBOX_OPTIONS_TRUST_PROXY
           value: "true"
-        image: ghcr.io/sysadminsmedia/homebox@sha256:6506480a3dfadd2cc885fa97b32d11b0ee28ec58629fa34a76afdb4ac540c7fc
+        - name: HBOX_AUTH_API_KEY_PEPPER
+          valueFrom:
+            secretKeyRef:
+              key: HBOX_AUTH_API_KEY_PEPPER
+              name: homebox-secret
+        image: ghcr.io/sysadminsmedia/homebox:0.27.1@sha256:9d0b64776c694f018c0ca06faf52105a33ca376024f46bb58e6ab0e2b728bb61
         imagePullPolicy: IfNotPresent
         name: homebox
         ports:
@@ -108,6 +113,20 @@ spec:
     metadata:
       name: homebox-oauth-secret
       namespace: homebox
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: homebox-secret
+  namespace: homebox
+spec:
+  encryptedData:
+    HBOX_AUTH_API_KEY_PEPPER: AgB5Cvlx/ZojdlWWtwvu4ax0Yzs1wozA4wjQ7tF59TjNuS7zrr1A4jzVNJrK20q4LWfJtwJD5RK4wYSXFG5NfI/nYWD6mhZC1i8ehgOADqrBgTGsV8zrhmlGYft9cI38EEH6nObb2ljW2StP96/3A5pubO5Z1lDY6SDb9w5gsLJtaz+Mno+jAMl+zox8oHCbB+EDHt/OQqeoqhZKYJNCwi0ViiAN+ssXjW41WMzp2fhB6iDNtqyLxR/gIqEvOK42YWV0Ep+nYejHc3Vj2DRN0CPoqzDTjTi4lVL3hhwgwp1f3+D4qvP/5XdXL/l7fwaIVwi++UApwrEOuF+BuPc6MKYZmzubuoWQQxLT1qJL+rrCSWnv7J78nZRX8zCdWM1EHYunwzp3uJq/vidHuOBCoZATsXL7h7kKSxe8zE3mZDdhgXFzKayEpU7cy7Pjl9cxYratnaPgCSzN0z3eWfYc3WJ2d10VtWCuH2PXi83gCNXD0hA+q5SfJQeUQLis9o39kDQdyXVIs4QdwFfF61xQ7+BiY9raU9vPbvpLUrTn9f8Z8bb7MGorqiMtDkLSrBhaRU4QGBPKRxCgXa7pCZg2h4YHybhwK2MuWaAYxCq1Tr5RGv8mLKdk50owbTRDPvUYdqV4lsJ/Gvjwlo0WK00wz6Gsmg9kxMsCQhW+KMPJFX95txISa9VD8MzgTe5ZIVlLDLxqtKsXwvXNP2iq8wvQoxeIphaf19LrXqP6bUg6cXrldle+WKKCBKvWWo/TNdFZchyoUyLIB8ZZPjzs61CIk6nW9w==
+  template:
+    metadata:
+      name: homebox-secret
+      namespace: homebox
+    type: Opaque
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
