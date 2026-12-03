@@ -11,8 +11,8 @@ env:
   TZ: "UTC"
   # Base URL for the application (used for notification links)
   BASE_URL: "https://changes.srbii.com"
-  # Playwright/Browserless connection - sidecar on localhost
-  PLAYWRIGHT_DRIVER_URL: "ws://localhost:3000/?stealth=1&--disable-web-security=true"
+  # Playwright connection to the browser sidecar on localhost (query params would become Chrome flags)
+  PLAYWRIGHT_DRIVER_URL: "ws://localhost:3000"
 
 # Service configuration
 service:
@@ -41,21 +41,24 @@ persistence:
     size: 5Gi
     retain: true
 
-# Browserless Chrome sidecar for JS-rendered page monitoring
+# Browser sidecar for JS-rendered pages. The chart calls it "browserless"; since 2026-12-03 it runs
+# dgtlmoon/sockpuppetbrowser (changedetection's recommended Playwright/CDP backend) - browserless/chrome
+# is unmaintained. Runs under the namespace's baseline Pod Security without SYS_ADMIN (tested).
 browserless:
   enabled: true
   image:
-    repository: browserless/chrome
-    # Pinned from :latest to digest to prevent unnecessary pulls
-    tag: "latest@sha256:57d19e414d9fe4ae9d2ab12ba768c97f38d51246c5b31af55a009205c136012f"
+    repository: docker.io/dgtlmoon/sockpuppetbrowser
+    tag: "0.0.5@sha256:71fed9b1de8de865a8f30c61e6d8d129de183bf34f8cc545dc7ae499198ec935"
     pullPolicy: IfNotPresent
   env:
-    ENABLE_DEBUGGER: "false"
-    DEFAULT_BLOCK_ADS: "true"
-    DEFAULT_STEALTH: "true"
-    # Rule 23: Large integers must be double-quoted strings
-    CONNECTION_TIMEOUT: "300000"
-    MAX_CONCURRENT_SESSIONS: "2"
+    SCREEN_WIDTH: "1920"
+    SCREEN_HEIGHT: "1024"
+    SCREEN_DEPTH: "16"
+    MAX_CONCURRENT_CHROME_PROCESSES: "2"
+    # null drops the chart's browserless-only defaults from the merged values
+    ENABLE_DEBUGGER: null
+    DEFAULT_BLOCK_ADS: null
+    DEFAULT_STEALTH: null
   resources:
     requests:
       cpu: 100m
