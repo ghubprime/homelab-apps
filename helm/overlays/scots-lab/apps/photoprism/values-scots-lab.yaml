@@ -38,7 +38,7 @@ config:
   PHOTOPRISM_DISABLE_TLS: true         # Rule #18: Cloudflare Tunnel terminates TLS
   PHOTOPRISM_DISABLE_STS: true
   PHOTOPRISM_UPLOAD_NSFW: true
-  PHOTOPRISM_ORIGINALS_LIMIT: 50000    # 50 GB max file size (MB)
+  PHOTOPRISM_ORIGINALS_LIMIT: "50000"    # 50 GB max file size (MB)
   PHOTOPRISM_AUTH_MODE: "password"
   PHOTOPRISM_LOG_LEVEL: "info"
   PHOTOPRISM_HTTP_COMPRESSION: "gzip"
@@ -96,11 +96,19 @@ resources:
     memory: 4Gi
 
 # The photoprism:ce image uses s6-overlay which requires root to bootstrap
+# Chart >= 1.1 starts /opt/photoprism/bin/photoprism directly, skipping the image entrypoint/init
+# script; empty command/args keep the image entrypoint as before (chart README "Container Startup").
+command: []
+args: []
+
 securityContext:
   runAsNonRoot: false
   runAsUser: 0
   runAsGroup: 0
   allowPrivilegeEscalation: true
+  # Chart >= 1.1 defaults to "drop: [ALL]" and running the binary directly as UID 1000; this
+  # instance runs as root through the image init script (Rule #22), so keep that behaviour.
+  capabilities: null
 
 podSecurityContext:
   fsGroup: 0
