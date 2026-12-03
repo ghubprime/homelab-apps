@@ -131,7 +131,7 @@ spec:
         - name: BASE_URL
           value: https://changes.srbii.com
         - name: PLAYWRIGHT_DRIVER_URL
-          value: ws://localhost:3000/?stealth=1&--disable-web-security=true
+          value: ws://localhost:3000
         - name: TZ
           value: UTC
         image: ghcr.io/dgtlmoon/changedetection.io:0.71.1@sha256:abac7e59b7dd891e25b4f9aba264335fc382c4bfd0fea57c33b0aca336784351
@@ -173,17 +173,15 @@ spec:
         - mountPath: /datastore
           name: data
       - env:
-        - name: CONNECTION_TIMEOUT
-          value: "300000"
-        - name: DEFAULT_BLOCK_ADS
-          value: "true"
-        - name: DEFAULT_STEALTH
-          value: "true"
-        - name: ENABLE_DEBUGGER
-          value: "false"
-        - name: MAX_CONCURRENT_SESSIONS
+        - name: MAX_CONCURRENT_CHROME_PROCESSES
           value: "2"
-        image: browserless/chrome:latest@sha256:57d19e414d9fe4ae9d2ab12ba768c97f38d51246c5b31af55a009205c136012f
+        - name: SCREEN_DEPTH
+          value: "16"
+        - name: SCREEN_HEIGHT
+          value: "1024"
+        - name: SCREEN_WIDTH
+          value: "1920"
+        image: docker.io/dgtlmoon/sockpuppetbrowser:0.0.5@sha256:71fed9b1de8de865a8f30c61e6d8d129de183bf34f8cc545dc7ae499198ec935
         name: browserless
         ports:
         - containerPort: 3000
