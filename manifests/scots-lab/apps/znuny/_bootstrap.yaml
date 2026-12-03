@@ -145,7 +145,7 @@ spec:
           value: "true"
         - name: ZNUNY_ORGANIZATION
           value: Scots Lab
-        image: docker.io/andreynsafonov/znuny:7.2.3
+        image: docker.io/andreynsafonov/znuny:7.3.1@sha256:5faad962aeaf5b55020f5248c38efb603b2800c326a813a8cbe0b13bbc71edd3
         imagePullPolicy: IfNotPresent
         livenessProbe:
           exec:
