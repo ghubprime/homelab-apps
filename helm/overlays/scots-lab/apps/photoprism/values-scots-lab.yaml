@@ -4,8 +4,9 @@
 
 image:
   repository: docker.io/photoprism/photoprism
-  # Date tag + digest (was the rolling "ce"); bumps run GORM migrations on the SQLite index.
-  tag: "261029@sha256:9409cf8e5a6ebcbe3170d14537556cbc20997aaa307096d6eeedbfc5eeef6719"
+  # Community Edition date tag + digest (was the rolling "ce"). The bare date tag (e.g. 261029) is the
+  # Plus edition build. Bumps run GORM migrations on the SQLite index.
+  tag: "261029-ce@sha256:2a0856a677dfabf67e8b78d2450549a436d08cdf970e0193cbf457b7572de89e"
   pullPolicy: IfNotPresent
 
 adminUser: "admin"
