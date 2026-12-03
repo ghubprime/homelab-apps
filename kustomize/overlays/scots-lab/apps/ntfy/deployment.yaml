@@ -24,7 +24,7 @@ spec:
       containers:
         - name: ntfy
           # Pinned from :latest for Renovate tracking and rollback safety
-          image: binwiederhier/ntfy:v2.23.0
+          image: binwiederhier/ntfy:v2.38.3
           imagePullPolicy: IfNotPresent
           args: ["serve"]
           ports:
