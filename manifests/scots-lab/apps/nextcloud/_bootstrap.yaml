@@ -167,6 +167,19 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
+  name: nextcloud-db
+  namespace: nextcloud
+spec:
+  ports:
+  - name: postgres
+    port: 5432
+    targetPort: 5432
+  selector:
+    app: nextcloud-db
+---
+apiVersion: v1
+kind: Service
+metadata:
   labels:
     app.kubernetes.io/component: primary
     app.kubernetes.io/instance: nextcloud
@@ -431,6 +444,94 @@ spec:
       - configMap:
           name: nextcloud-apache-header-fix
         name: apache-header-fix
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: nextcloud-db
+  namespace: nextcloud
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nextcloud-db
+  serviceName: nextcloud-db
+  template:
+    metadata:
+      labels:
+        app: nextcloud-db
+    spec:
+      containers:
+      - env:
+        - name: POSTGRES_USER
+          valueFrom:
+            secretKeyRef:
+              key: db-username
+              name: nextcloud-db-creds
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: db-password
+              name: nextcloud-db-creds
+        - name: POSTGRES_DB
+          value: nextcloud
+        - name: POSTGRES_INITDB_ARGS
+          value: --data-checksums
+        image: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+        lifecycle:
+          preStop:
+            exec:
+              command:
+              - sh
+              - -c
+              - gosu postgres pg_ctl stop -D "$PGDATA" -m fast -w -t 50
+        livenessProbe:
+          exec:
+            command:
+            - sh
+            - -c
+            - pg_isready -U "$POSTGRES_USER" -d nextcloud -h 127.0.0.1
+          failureThreshold: 6
+          initialDelaySeconds: 60
+          periodSeconds: 30
+          timeoutSeconds: 10
+        name: postgres
+        ports:
+        - containerPort: 5432
+          name: postgres
+        readinessProbe:
+          exec:
+            command:
+            - sh
+            - -c
+            - pg_isready -U "$POSTGRES_USER" -d nextcloud -h 127.0.0.1
+          periodSeconds: 10
+          timeoutSeconds: 5
+        resources:
+          limits:
+            cpu: "1"
+            memory: 1Gi
+          requests:
+            cpu: 50m
+            memory: 128Mi
+        volumeMounts:
+        - mountPath: /var/lib/postgresql
+          name: data
+      priorityClassName: homelab-data
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: 60
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 20Gi
+      storageClassName: ceph-block
 ---
 apiVersion: apps/v1
 kind: StatefulSet
