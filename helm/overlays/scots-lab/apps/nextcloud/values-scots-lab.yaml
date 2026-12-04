@@ -38,7 +38,6 @@ service:
 
 nextcloud:
   host: files.srbii.com
-  database: postgresql
 
   # Admin credentials come from a SealedSecret (sealed-nextcloud-admin.yaml).
   # enabled:true suppresses the chart's own `nextcloud` Secret, which otherwise
@@ -105,40 +104,23 @@ persistence:
   size: 100Gi
   accessMode: ReadWriteOnce
 
-# The application's DB credential comes from a SealedSecret
-# (sealed-nextcloud-db.yaml). enabled:true suppresses the chart's `nextcloud-db`
-# Secret, which rendered db-password in plaintext. The chart reads the app's DB
-# env vars from whatever secretName is given here (templates/deployment.yaml),
-# so this must line up with the postgresql block below.
+# Database: the standalone postgres StatefulSet in the overlay (postgres.yaml, Service nextcloud-db).
+# Converted from SQLite 2026-12-03. config.php on the PVC is authoritative after install; these values
+# only feed the image's first-install autoconfig and the POSTGRES_* env vars.
+# existingSecret (sealed-nextcloud-db.yaml) keeps the chart from rendering its own plaintext DB Secret.
+internalDatabase:
+  enabled: false
 externalDatabase:
+  enabled: true
+  type: postgresql
+  host: nextcloud-db
+  database: nextcloud
   existingSecret:
     enabled: true
     secretName: nextcloud-db-creds
     usernameKey: db-username
     passwordKey: db-password
-
+# The chart's Bitnami PostgreSQL subchart held an empty, never-used database; removed 2026-12-03. Its PVC
+# (data-nextcloud-postgresql-0) is retained by Kubernetes - delete it by hand once no longer wanted.
 postgresql:
-  enabled: true
-  image:
-    repository: bitnamilegacy/postgresql
-    tag: "15.4.0-debian-11-r45"
-  global:
-    postgresql:
-      auth:
-        database: nextcloud
-        username: nextcloud
-        # Credentials come from a SealedSecret (sealed-nextcloud-postgresql.yaml).
-        # This suppresses the subchart's own `nextcloud-postgresql` Secret, which
-        # previously rendered the DB password in plaintext AND minted a fresh
-        # random superuser password on every CI render (see CHANGELOG 2026-08-06).
-        # The `password` key MUST stay identical to db-password in
-        # sealed-nextcloud-db.yaml — both are the `nextcloud` role's password.
-        existingSecret: nextcloud-postgresql-creds
-        secretKeys:
-          adminPasswordKey: postgres-password
-          userPasswordKey: password
-  primary:
-    persistence:
-      enabled: true
-      storageClass: ceph-block
-      size: 20Gi
+  enabled: false
