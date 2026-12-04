@@ -11,6 +11,7 @@ resources:
   # the matching existingSecret settings in values-scots-lab.yaml.
   - sealed-nextcloud-admin.yaml
   - sealed-nextcloud-db.yaml
+  - postgres.yaml
   - sealed-nextcloud-postgresql.yaml
   # Tier 3B — Velero-independent off-site copy of the Nextcloud data volume.
   # The Postgres PVC is deliberately NOT copied; see the CronJob header.
