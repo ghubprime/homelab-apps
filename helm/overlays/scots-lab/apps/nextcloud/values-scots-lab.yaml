@@ -134,7 +134,7 @@ externalDatabase:
     secretName: nextcloud-db-creds
     usernameKey: db-username
     passwordKey: db-password
-# The chart's Bitnami PostgreSQL subchart held an empty, never-used database; removed 2026-12-03. Its PVC
-# (data-nextcloud-postgresql-0) is retained by Kubernetes - delete it by hand once no longer wanted.
+# The chart's Bitnami PostgreSQL subchart held an empty, never-used database; removed 2026-12-03, its PVC
+# and credentials deleted 2026-12-04.
 postgresql:
   enabled: false
