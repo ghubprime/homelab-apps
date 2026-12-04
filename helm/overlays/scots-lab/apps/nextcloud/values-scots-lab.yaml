@@ -29,6 +29,20 @@ startupProbe:
   failureThreshold: 90
   successThreshold: 1
 
+# Background jobs: Nextcloud's cron.php every 5 min (cleanup, expiry, notifications). They had never
+# run (setupchecks: "last ran 5 months ago"). Sidecar, not the chart's CronJob: a separate pod would have
+# to mount the RWO data PVC on the same node. Mode switched with occ background:cron.
+cronjob:
+  enabled: true
+  type: sidecar
+  sidecar:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 512Mi
+
 ingress:
   enabled: false
 
