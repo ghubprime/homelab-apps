@@ -23,17 +23,29 @@ data:
     utf8;\nsub Load {\n    my ($File, $Self) = @_;\n    \n    # Override default DB
     Auth to use Apache REMOTE_USER injected by oauth2-proxy\n    $Self->{'AuthModule'}
     = 'Kernel::System::Auth::HTTPBasicAuth';\n    \n    # Enable SSO for Customer
-    Users as well\n    $Self->{'Customer::AuthModule'} = 'Kernel::System::CustomerAuth::HTTPBasicAuth';\n\n
-    \   # Mail (2026-12-05). The image has no /usr/sbin/sendmail and no SMTP is configured,
-    so the\n    # default Sendmail module failed every MailQueueSend run, and each
-    failure was mailed to\n    # root@localhost through the same dead queue: ~1,440
-    junk mails a day, 129,722 queued\n    # since 2026-09-05. DoNotSendEmail matches
-    reality (nothing has ever been delivered) and\n    # lets the daemon drain the
-    queue. To enable real mail, set SMTPTLS + host/port/user here\n    # with the
-    password from a SealedSecret.\n    $Self->{'SendmailModule'} = 'Kernel::System::Email::DoNotSendEmail';\n
-    \   # Empty = do not email scheduler task failures (BaseTaskWorker skips when
-    To is empty).\n    # They still go to the Znuny log.\n    $Self->{'Daemon::SchedulerTaskWorker::NotificationRecipientEmail'}
-    = '';\n}\n1;\n"
+    Users as well\n    $Self->{'Customer::AuthModule'} = 'Kernel::System::CustomerAuth::HTTPBasicAuth';\n\n}\n1;\n"
+  ZZZZ_Mail.pm: |
+    package Kernel::Config::Files::ZZZZ_Mail;
+    use strict;
+    use warnings;
+    use utf8;
+    sub Load {
+        my ($File, $Self) = @_;
+
+        # 2026-12-05. The image has no /usr/sbin/sendmail and no SMTP is configured, so nothing has
+        # ever been delivered. A MailQueueSend run crashed on 2026-09-05 and left its PID lock
+        # (process_id MaintMailQueueSending); every run since failed "already in progress" and
+        # mailed that failure to root@localhost through the same dead queue - ~1,440 junk mails a
+        # day, 129,754 queued. DoNotSendEmail matches reality and lets the queue drain. To enable
+        # real mail, switch to Kernel::System::Email::SMTPTLS + host/port/user here, with the
+        # password from a SealedSecret.
+        $Self->{'SendmailModule'} = 'Kernel::System::Email::DoNotSendEmail';
+
+        # Empty = never email scheduler task failures (BaseTaskWorker skips when To is empty);
+        # they still go to var/log/Daemon/SchedulerTaskWorkerERR.log.
+        $Self->{'Daemon::SchedulerTaskWorker::NotificationRecipientEmail'} = '';
+    }
+    1;
 kind: ConfigMap
 metadata:
   name: znuny-auth-config
@@ -90,7 +102,7 @@ spec:
   template:
     metadata:
       annotations:
-        scots-lab/znuny-config-revision: 2026-12-05-mail
+        scots-lab/znuny-config-revision: 2026-12-05-mail-2
       labels:
         app: znuny-app
     spec:
@@ -125,6 +137,8 @@ spec:
         - |
           cp /tmp/znuny-auth-config/ZZZA_OIDC.pm /opt/znuny/Kernel/Config/Files/ZZZA_OIDC.pm
           chown znuny:znuny /opt/znuny/Kernel/Config/Files/ZZZA_OIDC.pm
+          cp /tmp/znuny-auth-config/ZZZZ_Mail.pm /opt/znuny/Kernel/Config/Files/ZZZZ_Mail.pm
+          chown znuny:znuny /opt/znuny/Kernel/Config/Files/ZZZZ_Mail.pm
           sed -i 's/^Listen 80$/Listen 127.0.0.1:80/' /etc/apache2/ports.conf
           exec /usr/local/bin/docker-entrypoint.sh /usr/bin/supervisord -c /etc/supervisor/supervisord.conf
         command:
