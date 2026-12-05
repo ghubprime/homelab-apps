@@ -23,7 +23,17 @@ data:
     utf8;\nsub Load {\n    my ($File, $Self) = @_;\n    \n    # Override default DB
     Auth to use Apache REMOTE_USER injected by oauth2-proxy\n    $Self->{'AuthModule'}
     = 'Kernel::System::Auth::HTTPBasicAuth';\n    \n    # Enable SSO for Customer
-    Users as well\n    $Self->{'Customer::AuthModule'} = 'Kernel::System::CustomerAuth::HTTPBasicAuth';\n}\n1;\n"
+    Users as well\n    $Self->{'Customer::AuthModule'} = 'Kernel::System::CustomerAuth::HTTPBasicAuth';\n\n
+    \   # Mail (2026-12-05). The image has no /usr/sbin/sendmail and no SMTP is configured,
+    so the\n    # default Sendmail module failed every MailQueueSend run, and each
+    failure was mailed to\n    # root@localhost through the same dead queue: ~1,440
+    junk mails a day, 129,722 queued\n    # since 2026-09-05. DoNotSendEmail matches
+    reality (nothing has ever been delivered) and\n    # lets the daemon drain the
+    queue. To enable real mail, set SMTPTLS + host/port/user here\n    # with the
+    password from a SealedSecret.\n    $Self->{'SendmailModule'} = 'Kernel::System::Email::DoNotSendEmail';\n
+    \   # Empty = do not email scheduler task failures (BaseTaskWorker skips when
+    To is empty).\n    # They still go to the Znuny log.\n    $Self->{'Daemon::SchedulerTaskWorker::NotificationRecipientEmail'}
+    = '';\n}\n1;\n"
 kind: ConfigMap
 metadata:
   name: znuny-auth-config
@@ -79,6 +89,8 @@ spec:
     type: Recreate
   template:
     metadata:
+      annotations:
+        scots-lab/znuny-config-revision: 2026-12-05-mail
       labels:
         app: znuny-app
     spec:
