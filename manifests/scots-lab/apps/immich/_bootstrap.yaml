@@ -165,9 +165,10 @@ spec:
         - name: DB_HOSTNAME
           value: immich-postgres
         - name: DB_PASSWORD
-          value: immich
-        - name: DB_URL
-          value: postgresql://immich:immich@immich-postgres:5432/immich?sslmode=disable
+          valueFrom:
+            secretKeyRef:
+              key: DB_PASSWORD
+              name: immich-db-secret
         - name: DB_USERNAME
           value: immich
         - name: HF_XET_CACHE
@@ -293,9 +294,10 @@ spec:
         - name: DB_HOSTNAME
           value: immich-postgres
         - name: DB_PASSWORD
-          value: immich
-        - name: DB_URL
-          value: postgresql://immich:immich@immich-postgres:5432/immich?sslmode=disable
+          valueFrom:
+            secretKeyRef:
+              key: DB_PASSWORD
+              name: immich-db-secret
         - name: DB_USERNAME
           value: immich
         - name: IMMICH_IGNORE_MOUNT_CHECK_ERRORS
@@ -369,7 +371,10 @@ spec:
       containers:
       - env:
         - name: POSTGRES_PASSWORD
-          value: immich
+          valueFrom:
+            secretKeyRef:
+              key: POSTGRES_PASSWORD
+              name: immich-db-secret
         - name: POSTGRES_USER
           value: immich
         - name: POSTGRES_DB
@@ -555,6 +560,20 @@ spec:
   schedule: 10 3 * * *
   startingDeadlineSeconds: 3600
   successfulJobsHistoryLimit: 3
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: immich-db-secret
+  namespace: immich
+spec:
+  encryptedData:
+    DB_PASSWORD: AgBteuG1vCTHA8xgjDB3Qy3s7eDncilleN+fIdjIDNs0CtTjY8AX9szV4qEaWfczs3Afi40GwoQPxWKkeyZAZZL3q4XkdgopRgut/E8iuIg7FfWHCIwbIRX9VhxJYfJGIWUCb4kB0pLqnoekp8D5DJJ9MtxklM9ei4GHrBBt8aZtYzGO4Ltk/ws5BriqcDMT9DC36k1WUQIQg7tY6cooHlYgSfx1u4BoyWaZtQ2fe+D1aW2cm7qivR4uOT06GYY4aUNP/6kf6zSznQ1FweSJjit/5Ltkiv3266zrso+lMImYYjsaPj2or0ItR5rk9FOFDQ1vtjA3of1iK6WWPZTvl8ycYk3ZSafOnDnaod1z+0+u12uWFrtn3HPCpS1cZ4+AHhYljCuApVg8sXLVENnxePTWqVDVRF3hU5rRwpEM2H34i8AbE8/xyPlXSSz8gRe/zzaSAn4mr9FvoHazOZsN6h9V+bawmeFu+cda5SxwsPMlWx+xERLaKO3VW3FXB+6XIBiJ6IxLc7mJPBltr7d1fttueD2VfQN/SZmU6iJGRCkjsR2l9OUxre90PNEvILYs3Fuf0wu+21OwM0eUjHCbSimNaOKScxsJjEshbxJVDmfBa69S5uqnQvDQZ9AI9tY5b135Msqxfdzkin7GsOT78uO8qtcWVVnQWJcNxo91zK/EbRswoIbx20Ug1wLfHRcRjQh89tU6zlhCq62ACc4FB6SGPXGEmOAk4GsUExCK3N2bkPSumGhcVwwuFicPwaKED5s=
+    POSTGRES_PASSWORD: AgABWEzMH6BW00hUx0fPqhfxI8i/Bv6teX+KLTswOlBJf4bqHvzv6Lt3846k0h2aeRrPAZ1W4H++O3QdBBAvlGeMqB7SE7Ad+OFQhuzz8dA7YzbAizyDM3WZIbnaaYE+j5YSll/t2Y+1NERqYgAV7Pf2ojC9HjnM0bGX+WFFtbqx8Vq+66sYJcoLCdToXUWjXXvfBR6n6y7qrq9QLzQnFmXG/SwnevQ7vVrE32Byz2HD7jvqjyw/hYd3WzAZbdqmTAeIS0a5KaiN0/1gd5Qxu5awKSc6FCfojb3q+lL4eNVEwUbebfHLXgqVimU2xykt8KjCn5JvtiVgA1xWuk45FcsGZ9Hqej5b3WffXOOxGAFCynwgFF9nX8GLRIZQOkDKY3TlWK/neelhtxkdHMNICTNmA4bNu0Ru1+XTROtBb/Gm0duwx/DowVRacxra3NoGczov5SUATbS59Ws4mda0GEwaBG+mvMLPYK4m9jvIJ3I4+Kl0kABm7Qu42SjCqnF2e9Xqafz60Igt/Sa7qgv4AhGI1qHY7JBXFpsBzNBPdd+3WNk3MxJPFdcMakTU1LBbqTt8U0DPyYckIuxTh9hHHdoSWk4tEqsieXxFV5uY3TiW9+rMBxtR1INVC/jx5fs72iVk+A9ydb6dnRZGlSFOlaH2hi0Vl8HUdF2Tcfmn0tXoh+FQneBcMn3RMdKbjvfM2fENPURKRP2o+knYd715+toiDJEHcEKJqPZkFoM4R/tef2MLJ9sszK277d9hMvsrtg4=
+  template:
+    metadata:
+      name: immich-db-secret
+      namespace: immich
 ---
 apiVersion: bitnami.com/v1alpha1
 kind: SealedSecret
