@@ -48,7 +48,9 @@ spec:
             - containerPort: 67
               name: dhcp
               protocol: UDP
-            - containerPort: 8080
+            # The assets nginx listens on 80 (upstream NGINX_PORT default). Was declared 8080, so the
+            # Service and pxe.srbii.com pointed at a closed port from day one.
+            - containerPort: 80
               name: assets
               protocol: TCP
           securityContext:
