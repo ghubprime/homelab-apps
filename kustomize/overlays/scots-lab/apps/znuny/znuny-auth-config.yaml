@@ -17,5 +17,16 @@ data:
         
         # Enable SSO for Customer Users as well
         $Self->{'Customer::AuthModule'} = 'Kernel::System::CustomerAuth::HTTPBasicAuth';
+
+        # Mail (2026-12-05). The image has no /usr/sbin/sendmail and no SMTP is configured, so the
+        # default Sendmail module failed every MailQueueSend run, and each failure was mailed to
+        # root@localhost through the same dead queue: ~1,440 junk mails a day, 129,722 queued
+        # since 2026-09-05. DoNotSendEmail matches reality (nothing has ever been delivered) and
+        # lets the daemon drain the queue. To enable real mail, set SMTPTLS + host/port/user here
+        # with the password from a SealedSecret.
+        $Self->{'SendmailModule'} = 'Kernel::System::Email::DoNotSendEmail';
+        # Empty = do not email scheduler task failures (BaseTaskWorker skips when To is empty).
+        # They still go to the Znuny log.
+        $Self->{'Daemon::SchedulerTaskWorker::NotificationRecipientEmail'} = '';
     }
     1;

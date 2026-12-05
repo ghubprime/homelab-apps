@@ -16,6 +16,10 @@ spec:
     metadata:
       labels:
         app: znuny-app
+      annotations:
+        # ZZZA_OIDC.pm is copied in at container start, so a ConfigMap edit needs a rollout.
+        # Bump this with every change to znuny-auth-config.
+        scots-lab/znuny-config-revision: "2026-12-05-mail"
     spec:
       # Init container waits for MariaDB readiness before starting Znuny
       initContainers:
