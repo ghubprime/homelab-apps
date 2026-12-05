@@ -47,6 +47,12 @@ spec:
                   key: HBOX_OIDC_CLIENT_SECRET
             - name: HBOX_OPTIONS_TRUST_PROXY
               value: "true"
+            # Upstream defaults this to true: inventory.srbii.com is public with no oauth2-proxy, so
+            # anyone could create a local account. OIDC first-login provisioning (LoginOIDC ->
+            # registerOIDCUser) does not check this flag (verified in v0.27.1 source), so Keycloak
+            # users still get in.
+            - name: HBOX_OPTIONS_ALLOW_REGISTRATION
+              value: "false"
             - name: HBOX_AUTH_API_KEY_PEPPER
               valueFrom:
                 secretKeyRef:
