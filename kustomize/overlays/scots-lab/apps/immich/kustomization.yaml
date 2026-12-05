@@ -5,6 +5,7 @@ resources:
   - ../../../../base/apps/immich/
   - httproute.yaml
   - pvc.yaml
+  - sealed-immich-db-secret.yaml
   - postgres.yaml
   - redis.yaml
   - immich-cnp.yaml
