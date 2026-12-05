@@ -46,6 +46,8 @@ spec:
               mountPath: /romm/library
             - name: resources
               mountPath: /romm/resources
+            - name: assets
+              mountPath: /romm/assets
             - name: config
               mountPath: /romm/config/config.yml
               subPath: config.yml
@@ -102,6 +104,9 @@ spec:
         - name: resources
           persistentVolumeClaim:
             claimName: romm-resources
+        - name: assets
+          persistentVolumeClaim:
+            claimName: romm-assets
         - name: config
           configMap:
             name: romm-config

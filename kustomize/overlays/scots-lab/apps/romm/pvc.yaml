@@ -36,3 +36,18 @@ spec:
   resources:
     requests:
       storage: 5Gi
+---
+# /romm/assets: user saves, save states, screenshots and avatars. Unlike library/resources this is
+# the only RomM data that cannot be re-scanned or re-downloaded, so it gets its own volume.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: romm-assets
+  namespace: romm
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: ceph-block
+  resources:
+    requests:
+      storage: 10Gi
