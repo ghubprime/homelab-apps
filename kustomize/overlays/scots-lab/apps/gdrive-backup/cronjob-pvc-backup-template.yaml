@@ -48,7 +48,6 @@
 #   - outline          (wiki — PostgreSQL + MinIO)
 #   - linkwarden       (bookmarks — PostgreSQL)
 #   - romm             (ROM library — MariaDB + 50Gi library PVC)
-#   - adguard-home     (DNS config)
 #   - homebox          (inventory — SQLite)
 # =============================================================================
 

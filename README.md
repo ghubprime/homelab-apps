@@ -41,7 +41,7 @@ homelab-apps/
 | Category | Apps |
 |----------|------|
 | **Stateless** | drawio, it-tools, vert, openspeedtest, stirling-pdf, homepage |
-| **Light State** | rackula, changedetection, healthchecks, homebox, ntfy, uptime-kuma, adguard-home, netbootxyz, onetimesecret, gdrive-backup |
+| **Light State** | rackula, changedetection, healthchecks, homebox, ntfy, uptime-kuma, netbootxyz, onetimesecret, gdrive-backup |
 | **Heavy State** | nextcloud, paperless, photoprism, immich, outline, linkwarden, romm, guacamole, znuny, umami |
 
 ## CI Pipeline
