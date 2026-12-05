@@ -17,9 +17,9 @@ spec:
       labels:
         app: znuny-app
       annotations:
-        # ZZZA_OIDC.pm is copied in at container start, so a ConfigMap edit needs a rollout.
+        # ZZZA_OIDC.pm and ZZZZ_Mail.pm are copied in at container start, so a ConfigMap edit needs a rollout.
         # Bump this with every change to znuny-auth-config.
-        scots-lab/znuny-config-revision: "2026-12-05-mail"
+        scots-lab/znuny-config-revision: "2026-12-05-mail-2"
     spec:
       # Init container waits for MariaDB readiness before starting Znuny
       initContainers:
@@ -79,6 +79,8 @@ spec:
             - |
               cp /tmp/znuny-auth-config/ZZZA_OIDC.pm /opt/znuny/Kernel/Config/Files/ZZZA_OIDC.pm
               chown znuny:znuny /opt/znuny/Kernel/Config/Files/ZZZA_OIDC.pm
+              cp /tmp/znuny-auth-config/ZZZZ_Mail.pm /opt/znuny/Kernel/Config/Files/ZZZZ_Mail.pm
+              chown znuny:znuny /opt/znuny/Kernel/Config/Files/ZZZZ_Mail.pm
               sed -i 's/^Listen 80$/Listen 127.0.0.1:80/' /etc/apache2/ports.conf
               exec /usr/local/bin/docker-entrypoint.sh /usr/bin/supervisord -c /etc/supervisor/supervisord.conf
           # Intentionally omitted containerPort: 80 to prevent direct access bypass

@@ -18,15 +18,30 @@ data:
         # Enable SSO for Customer Users as well
         $Self->{'Customer::AuthModule'} = 'Kernel::System::CustomerAuth::HTTPBasicAuth';
 
-        # Mail (2026-12-05). The image has no /usr/sbin/sendmail and no SMTP is configured, so the
-        # default Sendmail module failed every MailQueueSend run, and each failure was mailed to
-        # root@localhost through the same dead queue: ~1,440 junk mails a day, 129,722 queued
-        # since 2026-09-05. DoNotSendEmail matches reality (nothing has ever been delivered) and
-        # lets the daemon drain the queue. To enable real mail, set SMTPTLS + host/port/user here
-        # with the password from a SealedSecret.
+    }
+    1;
+  # Loaded LAST. Perl's glob sorts case-insensitively, so ZZZA_OIDC.pm ("_" 0x5F) loads BEFORE
+  # ZZZAAuto.pm ("a" 0x61, the deployed SysConfig), which then overrides any key both set - an
+  # override that must win has to live in a file sorting after "zzzaauto", hence ZZZZ_.
+  ZZZZ_Mail.pm: |
+    package Kernel::Config::Files::ZZZZ_Mail;
+    use strict;
+    use warnings;
+    use utf8;
+    sub Load {
+        my ($File, $Self) = @_;
+
+        # 2026-12-05. The image has no /usr/sbin/sendmail and no SMTP is configured, so nothing has
+        # ever been delivered. A MailQueueSend run crashed on 2026-09-05 and left its PID lock
+        # (process_id MaintMailQueueSending); every run since failed "already in progress" and
+        # mailed that failure to root@localhost through the same dead queue - ~1,440 junk mails a
+        # day, 129,754 queued. DoNotSendEmail matches reality and lets the queue drain. To enable
+        # real mail, switch to Kernel::System::Email::SMTPTLS + host/port/user here, with the
+        # password from a SealedSecret.
         $Self->{'SendmailModule'} = 'Kernel::System::Email::DoNotSendEmail';
-        # Empty = do not email scheduler task failures (BaseTaskWorker skips when To is empty).
-        # They still go to the Znuny log.
+
+        # Empty = never email scheduler task failures (BaseTaskWorker skips when To is empty);
+        # they still go to var/log/Daemon/SchedulerTaskWorkerERR.log.
         $Self->{'Daemon::SchedulerTaskWorker::NotificationRecipientEmail'} = '';
     }
     1;
