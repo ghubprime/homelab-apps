@@ -21,9 +21,9 @@ spec:
     protocol: TCP
     targetPort: 3000
   - name: assets
-    port: 8080
+    port: 80
     protocol: TCP
-    targetPort: 8080
+    targetPort: 80
   selector:
     app.kubernetes.io/name: netbootxyz
   type: ClusterIP
@@ -109,7 +109,7 @@ spec:
         - containerPort: 67
           name: dhcp
           protocol: UDP
-        - containerPort: 8080
+        - containerPort: 80
           name: assets
           protocol: TCP
         securityContext:
@@ -224,7 +224,7 @@ spec:
   rules:
   - backendRefs:
     - name: netbootxyz
-      port: 8080
+      port: 80
     matches:
     - path:
         type: PathPrefix
@@ -240,7 +240,7 @@ spec:
     {
       "cniVersion": "0.3.1",
       "type": "macvlan",
-      "master": "enp1s0",
+      "master": "br-ext",
       "mode": "bridge",
       "ipam": {
         "type": "host-local",
