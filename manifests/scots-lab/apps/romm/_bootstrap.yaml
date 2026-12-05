@@ -35,6 +35,19 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
+  name: romm-assets
+  namespace: romm
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: ceph-block
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
   name: romm-library
   namespace: romm
 spec:
@@ -119,6 +132,8 @@ spec:
           name: library
         - mountPath: /romm/resources
           name: resources
+        - mountPath: /romm/assets
+          name: assets
         - mountPath: /romm/config/config.yml
           name: config
           readOnly: true
@@ -168,6 +183,9 @@ spec:
       - name: resources
         persistentVolumeClaim:
           claimName: romm-resources
+      - name: assets
+        persistentVolumeClaim:
+          claimName: romm-assets
       - configMap:
           name: romm-config
         name: config

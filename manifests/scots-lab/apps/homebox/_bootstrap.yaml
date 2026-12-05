@@ -70,6 +70,8 @@ spec:
               name: homebox-oauth-secret
         - name: HBOX_OPTIONS_TRUST_PROXY
           value: "true"
+        - name: HBOX_OPTIONS_ALLOW_REGISTRATION
+          value: "false"
         - name: HBOX_AUTH_API_KEY_PEPPER
           valueFrom:
             secretKeyRef:
