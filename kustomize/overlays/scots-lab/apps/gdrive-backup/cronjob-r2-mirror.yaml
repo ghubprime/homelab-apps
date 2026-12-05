@@ -14,6 +14,15 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 2
+      # A --max-delete trip (rclone exit 7, fatal) must not be retried: every retry would move
+      # another MAX_DELETE objects. Transient errors (exit 1/3/5...) still get the 2 retries.
+      podFailurePolicy:
+        rules:
+          - action: FailJob
+            onExitCodes:
+              containerName: rclone
+              operator: In
+              values: [7]
       activeDeadlineSeconds: 7200  # 2 hour timeout
       template:
         metadata:
@@ -53,11 +62,29 @@ spec:
                   return 0
                 }
                 echo "=== GDrive R2 Mirror: $(date -Iseconds) ==="
-                echo "Copying R2 bucket to Google Drive..."
 
-                rclone copy \
+                # sync + --backup-dir, NOT copy (changed 2026-12-05). R2 holds Velero's kopia
+                # repositories: pack blobs stay referenced by every later snapshot, and kopia's
+                # own maintenance decides what is garbage. `copy` never deleted, so GDrive grew
+                # to 11x R2 (176 GiB vs 15.5 GiB) - and the old ">365 days" retention on that
+                # tree would have deleted still-referenced packs from 2027-05, silently breaking
+                # the only Velero-independent copy. Now GDrive:velero-mirror == R2, and whatever
+                # R2 deleted moves to velero-mirror-deleted/<date>/ (kept 90 days by
+                # gdrive-retention-cleanup, pruned by directory DATE, never by file age).
+                #
+                # --max-delete is the tripwire for an R2-side wipe (Rule #31, 2026-08-02):
+                # normal churn is a few hundred objects a day, the bucket ~27k. Hitting it is a
+                # fatal rclone error (exit 7): podFailurePolicy fails the Job without retries,
+                # /fail pings healthchecks, and at most this many objects have moved - all of
+                # them recoverable from velero-mirror-deleted/.
+                DATE=$(date +%Y-%m-%d)
+                echo "Syncing R2 bucket to Google Drive (deleted objects -> velero-mirror-deleted/$DATE)..."
+
+                rclone sync \
                   R2:homelab-velero-backups \
                   GDrive:velero-mirror \
+                  --backup-dir "GDrive:velero-mirror-deleted/$DATE" \
+                  --max-delete "${MAX_DELETE:-3000}" \
                   --config /tmp/rclone.conf \
                   --transfers 4 \
                   --checkers 8 \
@@ -110,7 +137,7 @@ spec:
                 drop: [ALL]
               seccompProfile:
                 type: RuntimeDefault
-          restartPolicy: OnFailure
+          restartPolicy: Never  # required by podFailurePolicy
           volumes:
           - name: rclone-config
             secret:
