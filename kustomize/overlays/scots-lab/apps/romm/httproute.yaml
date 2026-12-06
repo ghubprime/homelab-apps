@@ -14,6 +14,8 @@ metadata:
 spec:
   parentRefs:
   - name: kgateway-http
+    group: gateway.networking.k8s.io
+    kind: Gateway
     namespace: kgateway-system
   hostnames:
   - roms.srbii.com
@@ -26,3 +28,6 @@ spec:
     backendRefs:
     - name: romm-svc
       port: 8080
+      group: ""
+      kind: Service
+      weight: 1

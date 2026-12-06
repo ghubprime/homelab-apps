@@ -14,6 +14,8 @@ metadata:
 spec:
   parentRefs:
   - name: kgateway-http
+    group: gateway.networking.k8s.io
+    kind: Gateway
     namespace: kgateway-system
   hostnames:
   - photos.srbii.com
@@ -25,3 +27,6 @@ spec:
     backendRefs:
     - name: photoprism-photoprism
       port: 2342
+      group: ""
+      kind: Service
+      weight: 1

@@ -6,6 +6,8 @@ metadata:
 spec:
   parentRefs:
     - name: kgateway-http
+      group: gateway.networking.k8s.io
+      kind: Gateway
       namespace: kgateway-system
   hostnames:
     - "home.srbii.com"
@@ -17,3 +19,6 @@ spec:
       backendRefs:
         - name: homepage
           port: 4180
+          group: ""
+          kind: Service
+          weight: 1

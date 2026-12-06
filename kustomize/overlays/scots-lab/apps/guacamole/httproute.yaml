@@ -13,6 +13,8 @@ metadata:
 spec:
   parentRefs:
     - name: kgateway-http
+      group: gateway.networking.k8s.io
+      kind: Gateway
       namespace: kgateway-system
   hostnames:
     - "guacamole.srbii.com"
@@ -24,3 +26,6 @@ spec:
       backendRefs:
         - name: guacamole
           port: 8080
+          group: ""
+          kind: Service
+          weight: 1
