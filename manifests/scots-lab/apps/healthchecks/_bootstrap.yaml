@@ -65,7 +65,9 @@ spec:
         - name: SITE_NAME
           value: Scots Lab Healthchecks
         - name: REMOTE_USER_HEADER
-          value: HTTP_X_FORWARDED_USER
+          value: HTTP_X_FORWARDED_EMAIL
+        - name: GUNICORN_CMD_ARGS
+          value: --bind 127.0.0.1:8000 --limit-request-field_size 32768
         - name: INTEGRATIONS_ALLOW_PRIVATE_IPS
           value: "True"
         - name: DEBUG
@@ -94,7 +96,7 @@ spec:
         - --upstream=http://127.0.0.1:8000
         - --http-address=0.0.0.0:4180
         - --skip-auth-route=^/ping/.*
-        - --pass-user-headers=false
+        - --pass-user-headers=true
         - --session-cookie-minimal=true
         - --cookie-domain=ping.srbii.com
         - --trusted-proxy-ip=10.244.0.0/16
