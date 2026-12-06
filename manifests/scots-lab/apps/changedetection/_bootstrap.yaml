@@ -227,12 +227,17 @@ spec:
   hostnames:
   - changes.srbii.com
   parentRefs:
-  - name: kgateway-http
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: kgateway-http
     namespace: kgateway-system
   rules:
   - backendRefs:
-    - name: changedetection-app
+    - group: ""
+      kind: Service
+      name: changedetection-app
       port: 4180
+      weight: 1
     matches:
     - path:
         type: PathPrefix

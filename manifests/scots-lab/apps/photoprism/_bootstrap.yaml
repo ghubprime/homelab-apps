@@ -643,12 +643,17 @@ spec:
   hostnames:
   - photos.srbii.com
   parentRefs:
-  - name: kgateway-http
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: kgateway-http
     namespace: kgateway-system
   rules:
   - backendRefs:
-    - name: photoprism-photoprism
+    - group: ""
+      kind: Service
+      name: photoprism-photoprism
       port: 2342
+      weight: 1
     matches:
     - path:
         type: PathPrefix

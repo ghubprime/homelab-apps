@@ -215,12 +215,17 @@ spec:
   hostnames:
   - links.srbii.com
   parentRefs:
-  - name: kgateway-http
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: kgateway-http
     namespace: kgateway-system
   rules:
   - backendRefs:
-    - name: linkwarden
+    - group: ""
+      kind: Service
+      name: linkwarden
       port: 3000
+      weight: 1
     matches:
     - path:
         type: PathPrefix

@@ -185,12 +185,17 @@ spec:
   hostnames:
   - ping.srbii.com
   parentRefs:
-  - name: kgateway-http
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: kgateway-http
     namespace: kgateway-system
   rules:
   - backendRefs:
-    - name: healthchecks
+    - group: ""
+      kind: Service
+      name: healthchecks
       port: 80
+      weight: 1
     filters:
     - requestHeaderModifier:
         set:

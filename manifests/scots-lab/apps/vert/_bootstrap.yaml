@@ -139,12 +139,17 @@ spec:
   hostnames:
   - vert.srbii.com
   parentRefs:
-  - name: kgateway-http
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: kgateway-http
     namespace: kgateway-system
   rules:
   - backendRefs:
-    - name: vert
+    - group: ""
+      kind: Service
+      name: vert
       port: 4180
+      weight: 1
     matches:
     - path:
         type: PathPrefix

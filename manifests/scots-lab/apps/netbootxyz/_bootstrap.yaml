@@ -199,12 +199,17 @@ spec:
   hostnames:
   - boot.srbii.com
   parentRefs:
-  - name: kgateway-http
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: kgateway-http
     namespace: kgateway-system
   rules:
   - backendRefs:
-    - name: netbootxyz-web
+    - group: ""
+      kind: Service
+      name: netbootxyz-web
       port: 4180
+      weight: 1
     matches:
     - path:
         type: PathPrefix
@@ -219,12 +224,17 @@ spec:
   hostnames:
   - pxe.srbii.com
   parentRefs:
-  - name: kgateway-http
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: kgateway-http
     namespace: kgateway-system
   rules:
   - backendRefs:
-    - name: netbootxyz
+    - group: ""
+      kind: Service
+      name: netbootxyz
       port: 80
+      weight: 1
     matches:
     - path:
         type: PathPrefix

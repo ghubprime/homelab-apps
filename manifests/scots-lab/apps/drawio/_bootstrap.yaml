@@ -160,12 +160,17 @@ spec:
   hostnames:
   - draw.srbii.com
   parentRefs:
-  - name: kgateway-http
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: kgateway-http
     namespace: kgateway-system
   rules:
   - backendRefs:
-    - name: drawio
+    - group: ""
+      kind: Service
+      name: drawio
       port: 4180
+      weight: 1
     matches:
     - path:
         type: PathPrefix

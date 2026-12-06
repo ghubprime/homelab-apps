@@ -408,12 +408,17 @@ spec:
   hostnames:
   - tickets.srbii.com
   parentRefs:
-  - name: kgateway-http
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: kgateway-http
     namespace: kgateway-system
   rules:
   - backendRefs:
-    - name: znuny-app
+    - group: ""
+      kind: Service
+      name: znuny-app
       port: 80
+      weight: 1
     matches:
     - path:
         type: PathPrefix

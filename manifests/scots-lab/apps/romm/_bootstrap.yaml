@@ -272,12 +272,17 @@ spec:
   - roms.srbii.com
   - play.srbii.com
   parentRefs:
-  - name: kgateway-http
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: kgateway-http
     namespace: kgateway-system
   rules:
   - backendRefs:
-    - name: romm-svc
+    - group: ""
+      kind: Service
+      name: romm-svc
       port: 8080
+      weight: 1
     matches:
     - path:
         type: PathPrefix

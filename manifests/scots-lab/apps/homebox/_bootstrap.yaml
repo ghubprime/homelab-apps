@@ -147,12 +147,17 @@ spec:
   hostnames:
   - inventory.srbii.com
   parentRefs:
-  - name: kgateway-http
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: kgateway-http
     namespace: kgateway-system
   rules:
   - backendRefs:
-    - name: homebox
+    - group: ""
+      kind: Service
+      name: homebox
       port: 7745
+      weight: 1
     filters:
     - requestHeaderModifier:
         set:
