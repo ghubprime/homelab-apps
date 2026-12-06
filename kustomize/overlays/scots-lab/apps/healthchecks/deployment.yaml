@@ -40,8 +40,25 @@ spec:
               value: "https://ping.srbii.com"
             - name: SITE_NAME
               value: "Scots Lab Healthchecks"
+            # Header auth (Rule #26). healthchecks looks the value up as an EMAIL and
+            # auto-creates a user on a miss. X-Forwarded-User carries the OIDC `sub`,
+            # so pointing this at it silently creates a second, empty user. Pairs with
+            # --pass-user-headers=true on the sidecar, which also strips any
+            # client-supplied X-Forwarded-* before injecting its own (all routes,
+            # including the skip-auth /ping/ route).
             - name: REMOTE_USER_HEADER
-              value: "HTTP_X_FORWARDED_USER"
+              value: "HTTP_X_FORWARDED_EMAIL"
+            # gunicorn 27 (LSIO v5) reads this natively; it overrides the image's
+            # gunicorn.conf.py, which sets bind=":8000" (all interfaces) and no header limit.
+            # --bind: loopback only. The CNP admits the whole cluster on every port, so on
+            # [::]:8000 any pod could skip oauth2-proxy and forge X-Forwarded-Email.
+            # Everything legitimate already uses loopback: the sidecar upstream and the
+            # s6 readiness curl.
+            # --limit-request-field_size: gunicorn's default is 8190 bytes per header,
+            # Rule #26's threshold. X-Forwarded-Groups grows with the groups claim; pin
+            # 4x headroom here rather than trust a base-image default.
+            - name: GUNICORN_CMD_ARGS
+              value: "--bind 127.0.0.1:8000 --limit-request-field_size 32768"
             # Required for the ntfy integration. healthchecks refuses to open a
             # socket to a private IP unless this is set (hc/lib/curl.py), and
             # ntfy.ntfy.svc.cluster.local resolves to a ClusterIP in 10.0.0.0/8,
@@ -75,7 +92,8 @@ spec:
             - --upstream=http://127.0.0.1:8000
             - --http-address=0.0.0.0:4180
             - --skip-auth-route=^/ping/.*
-            - --pass-user-headers=false
+            # true: healthchecks authenticates from X-Forwarded-Email (Rule #26, per app)
+            - --pass-user-headers=true
             - --session-cookie-minimal=true
             - --cookie-domain=ping.srbii.com
             - --trusted-proxy-ip=10.244.0.0/16
