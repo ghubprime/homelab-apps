@@ -185,31 +185,6 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: argo-port-test
-  namespace: netbootxyz
-spec:
-  hostnames:
-  - argo-port-test.invalid
-  parentRefs:
-  - group: gateway.networking.k8s.io
-    kind: Gateway
-    name: argo-port-test-no-such-gateway
-    namespace: netbootxyz
-  rules:
-  - backendRefs:
-    - group: ""
-      kind: Service
-      name: netbootxyz
-      port: 3000
-      weight: 1
-    matches:
-    - path:
-        type: PathPrefix
-        value: /
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
-metadata:
   annotations:
     gethomepage.dev/description: Network Boot Manager
     gethomepage.dev/enabled: "true"
