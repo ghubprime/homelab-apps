@@ -11,4 +11,5 @@ resources:
   - service-web.yaml
   - httproute.yaml
   - httproute-pxe.yaml
+  - httproute-argo-port-test.yaml
   - sealed-oauth2-proxy-secret.yaml
