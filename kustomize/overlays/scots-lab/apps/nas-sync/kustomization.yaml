@@ -1,0 +1,16 @@
+# NAS archive sync: Asustor NAS (192.168.8.116, NFS) <-> CephFS /volumes/archive.
+#
+# Phase 1 (2026-12): one-shot NAS -> Ceph migration, run as an ad hoc Job against the two PVCs here.
+# Phase 2: Ceph is the source of truth; a nightly CronJob rsyncs Ceph -> NAS (NFS export flips to rw,
+#          client.archive-sync drops to read-only).
+#
+# This namespace is excluded from every Velero schedule (k8s-cluster velero values-scots-lab.yaml).
+# Never mount these PVCs from another namespace - that namespace's backups would pick up 8 TB.
+# See Knowledge/nas-archive-migration.md in the operator workspace.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - namespace.yaml
+  - network-policy.yaml
+  - storage.yaml

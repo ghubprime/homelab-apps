@@ -1,0 +1,86 @@
+# Two statically bound volumes. storageClassName "" + claimRef/volumeName pins each PVC to its PV,
+# so no provisioner ever creates or deletes anything here. Capacity is nominal on both: the real
+# limits are the CephFS group quota (9Ti) and the NAS disks.
+---
+# CephFS subvolume group /volumes/archive, created by Rook in k8s-cluster
+# (rook-ceph-cluster/archive-cephfs.yaml). Not a CSI-provisioned subvolume: staticVolume + rootPath
+# mount the group directory itself, which is the same tree the Windows clients see.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: nas-sync-ceph-archive
+spec:
+  capacity:
+    storage: 9Ti
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  volumeMode: Filesystem
+  claimRef:
+    namespace: nas-sync
+    name: ceph-archive
+  csi:
+    driver: rook-ceph.cephfs.csi.ceph.com
+    volumeHandle: nas-sync-ceph-archive
+    volumeAttributes:
+      clusterID: rook-ceph
+      fsName: ceph-filesystem
+      staticVolume: "true"
+      rootPath: /volumes/archive
+    # Rook writes this Secret for CephClient archive-sync, with the userID/userKey keys ceph-csi reads.
+    # No SealedSecret: the key never leaves the cluster.
+    nodeStageSecretRef:
+      name: rook-ceph-client-archive-sync
+      namespace: rook-ceph
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ceph-archive
+  namespace: nas-sync
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: ""
+  volumeName: nas-sync-ceph-archive
+  resources:
+    requests:
+      storage: 9Ti
+---
+# Asustor NAS share "Archive". NFS privileges in ADM: the three node IPs (.223/.197/.101), no root
+# mapping. Read-only for the migration, so a bad rsync flag cannot touch the source. Flip readOnly
+# and the ADM rule to rw only when the direction reverses to Ceph -> NAS.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: nas-sync-nas-archive
+spec:
+  capacity:
+    storage: 9Ti
+  accessModes:
+    - ReadOnlyMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  volumeMode: Filesystem
+  claimRef:
+    namespace: nas-sync
+    name: nas-archive
+  nfs:
+    server: 192.168.8.116
+    path: /volume1/Archive
+    readOnly: true
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nas-archive
+  namespace: nas-sync
+spec:
+  accessModes:
+    - ReadOnlyMany
+  storageClassName: ""
+  volumeName: nas-sync-nas-archive
+  resources:
+    requests:
+      storage: 9Ti

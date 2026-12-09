@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nas-sync
+  labels:
+    # baseline, not restricted: rsync runs as root to read every NAS file and preserve ownership
+    # (chown needs CAP_CHOWN/FOWNER as uid 0). No privileged, no hostPath, no host networking.
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: latest
