@@ -20,6 +20,8 @@
 #   kubectl -n nas-sync create job nas-backup-manual-x --from=cronjob/nas-backup --dry-run=client -o yaml \
 #     | kubectl set env --local -f - DRY_RUN=1 -o yaml | kubectl apply -f -
 #   (MAX_CHANGES=<n> instead of DRY_RUN=1 to let one reviewed big change through.)
+# Caveat: --from=cronjob Jobs are owned by this CronJob, so a successful DRY RUN also sets
+# lastSuccessfulTime and silences the stale alert for a day. Follow a dry run with a real run.
 #
 # See Knowledge/nas-archive-migration.md in the operator workspace.
 apiVersion: batch/v1
