@@ -38,18 +38,17 @@ spec:
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: nas-sync-nas-archive
+  name: nas-sync-nas-backup
 spec:
   accessModes:
-  - ReadOnlyMany
+  - ReadWriteMany
   capacity:
     storage: 9Ti
   claimRef:
-    name: nas-archive
+    name: nas-backup
     namespace: nas-sync
   nfs:
     path: /volume1/Archive
-    readOnly: true
     server: 192.168.8.116
   persistentVolumeReclaimPolicy: Retain
   storageClassName: ""
@@ -72,16 +71,184 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: nas-archive
+  name: nas-backup
   namespace: nas-sync
 spec:
   accessModes:
-  - ReadOnlyMany
+  - ReadWriteMany
   resources:
     requests:
       storage: 9Ti
   storageClassName: ""
-  volumeName: nas-sync-nas-archive
+  volumeName: nas-sync-nas-backup
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  labels:
+    app.kubernetes.io/component: nas-backup
+    app.kubernetes.io/name: nas-sync
+  name: nas-backup
+  namespace: nas-sync
+spec:
+  concurrencyPolicy: Forbid
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 36000
+      backoffLimit: 1
+      podFailurePolicy:
+        rules:
+        - action: FailJob
+          onExitCodes:
+            containerName: rsync
+            operator: In
+            values:
+            - 3
+            - 42
+      template:
+        metadata:
+          annotations:
+            backup.velero.io/backup-volumes-excludes: nas,ceph
+          labels:
+            app.kubernetes.io/component: nas-backup
+            app.kubernetes.io/name: nas-sync
+        spec:
+          automountServiceAccountToken: false
+          containers:
+          - command:
+            - sh
+            - -c
+            - |
+              set -euf                # -f: the unquoted $ex/$opts below must not glob-expand .@__*
+              set -o pipefail
+              log() { echo "$(date -u +%FT%TZ) $*"; }
+              VERS=/nas/.sync-versions
+              DATE=$(date -u +%F)
+              # Destination-side excludes are also PROTECTED from --delete: the versions tree and
+              # the Asustor's own metadata. Source (Ceph) never has any of these.
+              ex="--exclude=/.sync-versions/ --exclude=.@__thumb/ --exclude=@Recycle/ --exclude=@eaDir/ --exclude=.@__*"
+              opts="-aH --delete --numeric-ids --partial-dir=.rsync-partial --backup --backup-dir=$VERS/$DATE"
+              new=0 upd=0 del=0 rc=0 pruned=0 decision=none
+
+              summary() {
+                log "nas-backup summary: dry_run=$DRY_RUN new_files=$new overwrites=$upd deletes=$del max_changes=$MAX_CHANGES decision=$decision rsync_rc=$rc pruned_version_dirs=$pruned"
+              }
+
+              log "start dry_run=$DRY_RUN max_changes=$MAX_CHANGES retention_days=$RETENTION_DAYS"
+              df -h /ceph /nas
+
+              # An empty source would read as "delete everything". The breaker would catch it too,
+              # this just says so plainly.
+              if [ -z "$(ls -A /ceph)" ]; then
+                decision=abort-empty-source; summary; exit 3
+              fi
+
+              # Pass 1: count. Itemize codes: "*deleting" = removed on Ceph; ">f+++++++++" = new
+              # file; any other ">f" = existing NAS file would be overwritten. First 20 of each
+              # risky kind go to the log so a breaker trip says what it saw.
+              log "pass 1: counting changes (dry run)"
+              # shellcheck disable=SC2086
+              counts=$(rsync -n --itemize-changes $opts $ex /ceph/ /nas/ | awk '
+                /^\*deleting/          { d++; if (d <= 20) print "  would delete:    " substr($0, 13) > "/dev/stderr"; next }
+                /^>f\+\+\+\+\+\+\+\+\+/ { n++; next }
+                /^>f/                  { u++; if (u <= 20) print "  would overwrite: " substr($0, 13) > "/dev/stderr"; next }
+                END                    { printf "%d %d %d\n", n, u, d }') || rc=$?
+              case $rc in
+                0|24) ;;                # 24: a file vanished on Ceph mid-scan, harmless
+                *) decision=abort-scan-failed; summary; exit "$rc" ;;
+              esac
+              # shellcheck disable=SC2086
+              set -- $counts
+              new=$1 upd=$2 del=$3
+
+              if [ $((upd + del)) -gt "$MAX_CHANGES" ]; then
+                decision=CIRCUIT-BREAKER
+                log "CIRCUIT BREAKER: $upd overwrites + $del deletes > MAX_CHANGES=$MAX_CHANGES. Nothing written."
+                log "If the change on Ceph is intended, rerun once with a higher MAX_CHANGES (see header of this CronJob)."
+                summary; exit 42
+              fi
+              if [ "$DRY_RUN" = "1" ]; then
+                decision=dry-run-only; summary; exit 0
+              fi
+
+              # Pass 2: the real sync. Warm metadata caches from pass 1 make this walk cheaper.
+              log "pass 2: syncing"
+              mkdir -p "$VERS"
+              rc=0
+              # shellcheck disable=SC2086
+              rsync $opts --human-readable --info=stats2 $ex /ceph/ /nas/ || rc=$?
+              case $rc in
+                0|24) decision=synced ;;
+                *) decision=sync-failed; summary; exit "$rc" ;;
+              esac
+
+              # Prune version folders older than RETENTION_DAYS, by folder name (YYYY-MM-DD), never by
+              # file mtime: rsync -a keeps the ORIGINAL mtimes on backed-up files.
+              cutoff=$(date -u -d "@$(( $(date +%s) - RETENTION_DAYS * 86400 ))" +%Y%m%d)
+              for name in $(ls "$VERS"); do
+                case $name in
+                  [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9])
+                    if [ "$(echo "$name" | tr -d -)" -lt "$cutoff" ]; then
+                      log "pruning $VERS/$name"
+                      rm -rf "${VERS:?}/$name"
+                      pruned=$((pruned + 1))
+                    fi ;;
+                esac
+              done
+
+              df -h /nas
+              summary
+            env:
+            - name: DRY_RUN
+              value: "0"
+            - name: MAX_CHANGES
+              value: "5000"
+            - name: RETENTION_DAYS
+              value: "30"
+            image: docker.io/instrumentisto/rsync-ssh:alpine3.23-r3@sha256:6cbad37c2fbdca4ac7ad9d1c1bb8990af9efd4dc76321b349935876cbb1e9e4a
+            name: rsync
+            resources:
+              limits:
+                memory: 2Gi
+              requests:
+                cpu: 500m
+                memory: 512Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                add:
+                - CHOWN
+                - DAC_OVERRIDE
+                - FOWNER
+                - FSETID
+                drop:
+                - ALL
+              readOnlyRootFilesystem: true
+            volumeMounts:
+            - mountPath: /ceph
+              name: ceph
+              readOnly: true
+            - mountPath: /nas
+              name: nas
+          restartPolicy: Never
+          securityContext:
+            runAsUser: 0
+            seccompProfile:
+              type: RuntimeDefault
+          volumes:
+          - name: ceph
+            persistentVolumeClaim:
+              claimName: ceph-archive
+              readOnly: true
+          - name: nas
+            persistentVolumeClaim:
+              claimName: nas-backup
+      ttlSecondsAfterFinished: 1209600
+  schedule: 0 9 * * *
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  timeZone: Etc/UTC
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
