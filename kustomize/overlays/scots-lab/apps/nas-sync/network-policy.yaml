@@ -1,6 +1,6 @@
 # Both mounts are made by the kubelet on the node (NFS from the node IP, CephFS by the kernel client),
-# so the rsync pods need no pod network at all. Deny everything. The nightly backup CronJob will need
-# DNS + egress to Uptime Kuma for its heartbeat; open exactly that when it lands.
+# so the rsync pods need no pod network at all. Deny everything. The nightly backup is monitored from
+# kube-state-metrics (Prometheus alert rules in k8s-cluster), not by a heartbeat, so this stays closed.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

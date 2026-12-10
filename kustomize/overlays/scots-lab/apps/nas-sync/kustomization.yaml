@@ -1,8 +1,9 @@
-# NAS archive sync: Asustor NAS (192.168.8.116, NFS) <-> CephFS /volumes/archive.
+# NAS archive sync: CephFS /volumes/archive -> Asustor NAS (192.168.8.116, NFS).
 #
-# Phase 1 (2026-12): one-shot NAS -> Ceph migration, run as an ad hoc Job against the two PVCs here.
-# Phase 2: Ceph is the source of truth; a nightly CronJob rsyncs Ceph -> NAS (NFS export flips to rw,
-#          client.archive-sync drops to read-only).
+# Phase 1 (done 2026-12-10): one-shot NAS -> Ceph migration as an ad hoc Job (jobs/migrate-job.yaml,
+#          removed after cutover; it is in git history at homelab-apps 75425a1).
+# Phase 2 (now): Ceph is the source of truth; cronjob-nas-backup.yaml rsyncs Ceph -> NAS nightly.
+#          client.archive-sync is read-only on Ceph; the NAS export is read/write.
 #
 # This namespace is excluded from every Velero schedule (k8s-cluster velero values-scots-lab.yaml).
 # Never mount these PVCs from another namespace - that namespace's backups would pick up 8 TB.
@@ -14,3 +15,4 @@ resources:
   - namespace.yaml
   - network-policy.yaml
   - storage.yaml
+  - cronjob-nas-backup.yaml

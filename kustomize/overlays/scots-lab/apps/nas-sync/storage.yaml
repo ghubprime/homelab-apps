@@ -48,39 +48,42 @@ spec:
     requests:
       storage: 9Ti
 ---
-# Asustor NAS share "Archive". NFS privileges in ADM: the three node IPs (.223/.197/.101), no root
-# mapping. Read-only for the migration, so a bad rsync flag cannot touch the source. Flip readOnly
-# and the ADM rule to rw only when the direction reverses to Ceph -> NAS.
+# Asustor NAS share "Archive", the BACKUP target since 2026-12-10 (Ceph -> NAS, cronjob-nas-backup.yaml).
+# NFS privileges in ADM: Read/Write for all six node source IPs (.100/.101, .196/.197, .222/.223: each
+# node sources NFS from the first of its two br-ext addresses), no root mapping, so root here keeps
+# numeric ownership. SMB access rights on the share stay read-only: nobody should edit the backup by hand.
+#
+# New names, not an edit of the migration's read-only pair: a bound PV's volume source and a PVC's
+# accessModes are immutable. That pair (nas-sync-nas-archive / nas-archive, ROX) was retired with it.
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: nas-sync-nas-archive
+  name: nas-sync-nas-backup
 spec:
   capacity:
     storage: 9Ti
   accessModes:
-    - ReadOnlyMany
+    - ReadWriteMany
   persistentVolumeReclaimPolicy: Retain
   storageClassName: ""
   volumeMode: Filesystem
   claimRef:
     namespace: nas-sync
-    name: nas-archive
+    name: nas-backup
   nfs:
     server: 192.168.8.116
     path: /volume1/Archive
-    readOnly: true
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: nas-archive
+  name: nas-backup
   namespace: nas-sync
 spec:
   accessModes:
-    - ReadOnlyMany
+    - ReadWriteMany
   storageClassName: ""
-  volumeName: nas-sync-nas-archive
+  volumeName: nas-sync-nas-backup
   resources:
     requests:
       storage: 9Ti
