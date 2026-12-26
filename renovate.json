@@ -11,7 +11,7 @@
   "prHourlyLimit": 2,
   "packageRules": [
     {
-      "description": "Rule #27 tier 1 — PVC-backed data applications. These hold the data the operator named irreplaceable (photos, scanned documents, files) and several run schema migrations on start, which are not reversible by rolling the image back. Renovate must not open these unattended: each needs a Velero backup taken first and must be merged ONE AT A TIME. dependencyDashboardApproval forces an explicit click per update instead of a PR appearing on its own.",
+      "description": "Rule #27 tier 3 — PVC-backed data applications. These hold the data the operator named irreplaceable (photos, scanned documents, files) and several run schema migrations on start, which are not reversible by rolling the image back. Renovate must not open these unattended: each needs a Velero backup taken first and must be merged ONE AT A TIME. dependencyDashboardApproval forces an explicit click per update instead of a PR appearing on its own.",
       "matchFileNames": [
         "**/immich/**",
         "**/photoprism/**",
@@ -23,7 +23,7 @@
         "**/homebox/**"
       ],
       "dependencyDashboardApproval": true,
-      "addLabels": ["rule-27-tier-1", "needs-velero-backup"],
+      "addLabels": ["rule-27-tier-3", "needs-velero-backup"],
       "automerge": false
     },
     {
@@ -34,7 +34,7 @@
       "automerge": false
     },
     {
-      "description": "Stateless utility apps with no PVC. Still no automerge — this is a single-operator cluster with prune+selfHeal enabled, so a bad sync self-heals into place rather than backing itself out.",
+      "description": "Rule #27 tier 1 — stateless utility apps with no PVC. Still no automerge — this is a single-operator cluster with prune+selfHeal enabled, so a bad sync self-heals into place rather than backing itself out.",
       "matchFileNames": [
         "**/it-tools/**",
         "**/drawio/**",
@@ -43,7 +43,7 @@
         "**/stirling-pdf/**",
         "**/rackula/**"
       ],
-      "addLabels": ["rule-27-tier-3", "stateless"],
+      "addLabels": ["rule-27-tier-1", "stateless"],
       "automerge": false
     },
     {

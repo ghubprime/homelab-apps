@@ -46,18 +46,26 @@ jobs:
 
       - name: Install kubeconform
         run: |
-          curl -sL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" | tar xz -C /tmp
-          sudo mv /tmp/kubeconform /usr/local/bin/
+          set -euo pipefail
+          cd /tmp
+          base="https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}"
+          f="kubeconform-linux-amd64.tar.gz"
+          curl -fsSL --retry 3 -o "$f" "$base/$f"
+          curl -fsSL --retry 3 -o CHECKSUMS "$base/CHECKSUMS"
+          grep -E "[[:space:]]$f\$" CHECKSUMS | sha256sum -c -
+          tar xzf "$f" kubeconform
+          sudo mv kubeconform /usr/local/bin/
 
       # The runner image ships its own helm and kustomize. Prove the pinned ones are the
       # ones on PATH rather than trusting the install steps (Rule #30).
       - name: Assert toolchain versions
         run: |
           set -euo pipefail
-          H=$(helm version --template '{{.Version}}'); K=$(kustomize version | sed 's/^v//')
-          echo "helm=$H kustomize=$K kubeconform=$(kubeconform -v)"
+          H=$(helm version --template '{{.Version}}'); K=$(kustomize version | sed 's/^v//'); KC=$(kubeconform -v | sed 's/^v//')
+          echo "helm=$H kustomize=$K kubeconform=v$KC"
           [ "$H" = "$HELM_VERSION" ] || { echo "::error::helm is $H, pinned $HELM_VERSION"; exit 1; }
           [ "$K" = "${KUSTOMIZE_VERSION#v}" ] || { echo "::error::kustomize is $K, pinned $KUSTOMIZE_VERSION"; exit 1; }
+          [ "$KC" = "${KUBECONFORM_VERSION#v}" ] || { echo "::error::kubeconform is v$KC, pinned $KUBECONFORM_VERSION"; exit 1; }
 
       - name: Make script executable and run it
         run: |

@@ -67,13 +67,16 @@ jobs:
           kf="kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz"
           ( cd "$T" && curl -fsSL --retry 3 -o "$kf" "$kb/$kf" && curl -fsSL --retry 3 "$kb/checksums.txt" | grep " $kf\$" | sha256sum -c - >/dev/null && tar xzf "$kf" kustomize )
           sudo install -m 0755 "$T/kustomize" /usr/local/bin/kustomize
-          curl -fsSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" | tar xz -C "$T"
+          kcb="https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}"
+          kcf="kubeconform-linux-amd64.tar.gz"
+          ( cd "$T" && curl -fsSL --retry 3 -o "$kcf" "$kcb/$kcf" && curl -fsSL --retry 3 "$kcb/CHECKSUMS" | grep -E "[[:space:]]$kcf\$" | sha256sum -c - >/dev/null && tar xzf "$kcf" kubeconform )
           sudo install -m 0755 "$T/kubeconform" /usr/local/bin/kubeconform
           hash -r
-          H=$(helm version --template '{{.Version}}'); K=$(kustomize version | sed 's/^v//')
+          H=$(helm version --template '{{.Version}}'); K=$(kustomize version | sed 's/^v//'); KC=$(kubeconform -v | sed 's/^v//')
           [ "$H" = "$HELM_VERSION" ] || { echo "::error::helm on PATH is $H, $DIR pins $HELM_VERSION"; exit 1; }
           [ "$K" = "${KUSTOMIZE_VERSION#v}" ] || { echo "::error::kustomize on PATH is $K, $DIR pins $KUSTOMIZE_VERSION"; exit 1; }
-          echo "asserted helm=$H kustomize=$K kubeconform=$(kubeconform -v)"
+          [ "$KC" = "${KUBECONFORM_VERSION#v}" ] || { echo "::error::kubeconform on PATH is v$KC, $DIR pins $KUBECONFORM_VERSION"; exit 1; }
+          echo "asserted helm=$H kustomize=$K kubeconform=v$KC"
           echo "::endgroup::"
           cd "$DIR"
           chmod +x ./generate-manifests.sh
